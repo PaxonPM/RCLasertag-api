@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="RCLasertag-api.csproj" />
+  <Project Path="test/test.csproj" Id="f88cfc7f-45e1-4e18-8444-c790593979c1" />
 </Solution>

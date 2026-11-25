@@ -1,6 +1,27 @@
 @RCLasertag_api_HostAddress = http://localhost:5187
 
-GET {{RCLasertag_api_HostAddress}}/weatherforecast/
+GET {{RCLasertag_api_HostAddress}}/api/players
 Accept: application/json
+
+###
+
+GET {{RCLasertag_api_HostAddress}}/api/players/frederik
+Accept: application/json
+
+###
+
+GET {{RCLasertag_api_HostAddress}}/api/trucks
+Accept: application/json
+
+###
+
+POST {{RCLasertag_api_HostAddress}}/api/players
+Content-Type: application/json
+
+{
+  "username": "Magictouch",
+  "email": "magic@torquewars.dk",
+  "truckName": "Iron Hammer"
+}
 
 ###

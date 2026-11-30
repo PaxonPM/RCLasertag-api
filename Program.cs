@@ -10,6 +10,7 @@ builder.Services.AddOpenApi();
 
 // Singleton, så mock-listen overlever mellem requests
 builder.Services.AddSingleton<IPlayersRepository, PlayersRepository>();
+builder.Services.AddSingleton<IMatchesRepository, MatchesRepository>();
 
 // Frontenden ligger i et andet repo og kører på en anden port/domæne,
 // så API'en skal tillade kald derfra

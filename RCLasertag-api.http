@@ -21,7 +21,25 @@ Content-Type: application/json
 {
   "username": "Magictouch",
   "email": "magic@torquewars.dk",
-  "truckName": "Iron Hammer"
+  "truckName": "Iron Hammer",
+  "password": "hemmelig1"
 }
+
+###
+
+# Seed-spillere har password "torque123"
+POST {{RCLasertag_api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "frederik",
+  "password": "torque123"
+}
+
+###
+
+# Indsæt token fra login-svaret
+POST {{RCLasertag_api_HostAddress}}/api/auth/logout
+Authorization: Bearer <token>
 
 ###

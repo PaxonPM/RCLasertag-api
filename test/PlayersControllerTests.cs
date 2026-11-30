@@ -7,7 +7,12 @@ namespace test
 {
     public class PlayersControllerTests
     {
+        private const string Password = "hemmelig1";
+
         private static PlayersController CreateController() => new(new PlayersRepository());
+
+        private static RegisterPlayerDto NewDto(string username, string email, string truck) =>
+            new() { Username = username, Email = email, TruckName = truck, Password = Password };
 
         [Fact]
         public void GetByUsername_Existing_ReturnsOk()
@@ -29,43 +34,51 @@ namespace test
         [Fact]
         public void Register_Valid_ReturnsCreated()
         {
-            var dto = new RegisterPlayerDto { Username = "Magictouch", Email = "magic@test.dk", TruckName = "Iron Hammer" };
-
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
 
             var created = Assert.IsType<CreatedAtActionResult>(result.Result);
             Assert.Equal("Magictouch", ((PlayerProfileDto)created.Value!).Username);
         }
 
         [Fact]
+        public void Register_StoresHashedPassword_NotPlainText()
+        {
+            var repo = new PlayersRepository();
+            new PlayersController(repo).Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
+
+            var player = repo.GetByUsername("Magictouch")!;
+            Assert.False(string.IsNullOrEmpty(player.PasswordHash));
+            Assert.NotEqual(Password, player.PasswordHash);
+            Assert.True(repo.VerifyPassword("Magictouch", Password));
+        }
+
+        [Fact]
         public void Register_DuplicateUsername_ReturnsConflict()
         {
-            var dto = new RegisterPlayerDto { Username = "Frederik", Email = "ny@test.dk", TruckName = "Inferno X" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("Frederik", "ny@test.dk", "Inferno X"));
             Assert.IsType<ConflictObjectResult>(result.Result);
         }
 
         [Fact]
         public void Register_DuplicateEmail_ReturnsConflict()
         {
-            var dto = new RegisterPlayerDto { Username = "nyspiller", Email = "frederik@torquewars.dk", TruckName = "Inferno X" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("nyspiller", "frederik@torquewars.dk", "Inferno X"));
             Assert.IsType<ConflictObjectResult>(result.Result);
         }
 
         [Fact]
         public void Register_UnknownTruck_ReturnsBadRequest()
         {
-            var dto = new RegisterPlayerDto { Username = "nyspiller", Email = "ny@test.dk", TruckName = "Batmobile" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("nyspiller", "ny@test.dk", "Batmobile"));
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
-    
-        [Fact]
-        public void Register_ReservedUsername_ReturnsBadRequest()
+
+        [Theory]
+        [InlineData("Register")]
+        [InlineData("login")]
+        public void Register_ReservedUsername_ReturnsBadRequest(string username)
         {
-            var dto = new RegisterPlayerDto { Username = "Register", Email = "ny@test.dk", TruckName = "Inferno X" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto(username, "ny@test.dk", "Inferno X"));
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
     }

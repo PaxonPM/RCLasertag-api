@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using RCLasertag_api.Models;
 
 namespace RCLasertag_api.Repositories
@@ -6,6 +7,14 @@ namespace RCLasertag_api.Repositories
     // Skift til en database-implementering af IPlayersRepository senere.
     public class PlayersRepository : IPlayersRepository
     {
+        // Alle seed-spillere kan logge ind med dette password
+        public const string SeedPassword = "torque123";
+
+        private static readonly PasswordHasher<Player> Hasher = new();
+
+        // Hashing er bevidst langsomt, så seed-hashet beregnes kun én gang
+        private static readonly string SeedPasswordHash = Hasher.HashPassword(new Player(), SeedPassword);
+
         private readonly List<Player> _players =
         [
             Seed(1,  "RubberDuck",  "Inferno X",   142, 18, 3891),
@@ -27,6 +36,7 @@ namespace RCLasertag_api.Repositories
             Id = id,
             Username = username,
             Email = $"{username.ToLower()}@torquewars.dk",
+            PasswordHash = SeedPasswordHash,
             TruckName = truck,
             CreatedAt = new DateTime(2026, 9, 1).AddDays(id * 5),
             Wins = wins,
@@ -56,8 +66,10 @@ namespace RCLasertag_api.Repositories
                 return _players.Any(p => p.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
         }
 
-        public Player Add(Player player)
+        public Player Add(Player player, string password)
         {
+            player.PasswordHash = Hasher.HashPassword(player, password);
+
             lock (_lock)
             {
                 player.Id = _players.Count == 0 ? 1 : _players.Max(p => p.Id) + 1;
@@ -65,6 +77,15 @@ namespace RCLasertag_api.Repositories
                 _players.Add(player);
                 return player;
             }
+        }
+
+        public bool VerifyPassword(string username, string password)
+        {
+            var player = GetByUsername(username);
+            if (player == null || string.IsNullOrEmpty(player.PasswordHash)) return false;
+
+            var result = Hasher.VerifyHashedPassword(player, player.PasswordHash, password);
+            return result != PasswordVerificationResult.Failed;
         }
     }
 }

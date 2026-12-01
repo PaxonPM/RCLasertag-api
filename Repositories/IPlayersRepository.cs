@@ -8,6 +8,11 @@ namespace RCLasertag_api.Repositories
         Player? GetByUsername(string username);
         bool UsernameExists(string username);
         bool EmailExists(string email);
-        Player Add(Player player);
+
+        // Hasher passwordet og gemmer spilleren
+        Player Add(Player player, string password);
+
+        // True hvis brugernavnet findes og passwordet passer
+        bool VerifyPassword(string username, string password);
     }
 }

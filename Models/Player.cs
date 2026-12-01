@@ -10,12 +10,15 @@ namespace RCLasertag_api.Models
         // Brugernavne der ville kollidere med frontendens sider (fx /register)
         public static readonly string[] ReservedUsernames =
         [
-            "register", "leaderboard", "about", "home", "index", "api"
+            "register", "login", "leaderboard", "about", "home", "index", "api"
         ];
 
         public int Id { get; set; }
         public string Username { get; set; } = "";
         public string Email { get; set; } = "";
+
+        // Aldrig selve passwordet - kun hashet fra PasswordHasher
+        public string PasswordHash { get; set; } = "";
         public string TruckName { get; set; } = "";
         public DateTime CreatedAt { get; set; }
 

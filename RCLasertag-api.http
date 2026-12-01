@@ -43,3 +43,8 @@ POST {{RCLasertag_api_HostAddress}}/api/auth/logout
 Authorization: Bearer <token>
 
 ###
+
+GET {{RCLasertag_api_HostAddress}}/api/leaderboard
+Accept: application/json
+
+###

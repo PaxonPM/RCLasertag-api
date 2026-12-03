@@ -15,6 +15,12 @@ Accept: application/json
 
 ###
 
+# Tilfældig joke fra API Ninjas (kræver rigtig nøgle i ApiNinjas:ApiKey, ellers 503)
+GET {{RCLasertag_api_HostAddress}}/api/jokes
+Accept: application/json
+
+###
+
 POST {{RCLasertag_api_HostAddress}}/api/players
 Content-Type: application/json
 

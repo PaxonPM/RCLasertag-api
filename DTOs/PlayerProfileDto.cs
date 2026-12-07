@@ -8,6 +8,7 @@ namespace RCLasertag_api.DTOs
     {
         public string Username { get; set; } = "";
         public string TruckName { get; set; } = "";
+        public string Avatar { get; set; } = "";
         public DateTime CreatedAt { get; set; }
         public int Wins { get; set; }
         public int Losses { get; set; }
@@ -20,6 +21,7 @@ namespace RCLasertag_api.DTOs
         {
             Username = p.Username,
             TruckName = p.TruckName,
+            Avatar = p.Avatar,
             CreatedAt = p.CreatedAt,
             Wins = p.Wins,
             Losses = p.Losses,

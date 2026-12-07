@@ -25,5 +25,12 @@ namespace test
             var player = new Player { Wins = 10, HitsLanded = 50 };
             Assert.Equal(1100, player.Score);
         }
+
+        [Fact]
+        public void NewPlayer_HasADefaultAvatarFromTheAvailableList()
+        {
+            var player = new Player();
+            Assert.Contains(player.Avatar, Player.AvailableAvatars);
+        }
     }
 }

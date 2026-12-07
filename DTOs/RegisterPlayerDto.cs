@@ -21,5 +21,8 @@ namespace RCLasertag_api.DTOs
 
         [Required(ErrorMessage = "Vælg en truck")]
         public string TruckName { get; set; } = "";
+
+        // Valgfrit: id på et af ikonerne fra GET api/avatars. Udelades det, får spilleren standardikonet.
+        public string? Avatar { get; set; }
     }
 }

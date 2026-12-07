@@ -14,5 +14,9 @@ namespace RCLasertag_api.Repositories
 
         // True hvis brugernavnet findes og passwordet passer
         bool VerifyPassword(string username, string password);
+
+
+        // Skifter spillerens profilikon. False hvis spilleren ikke findes.
+        bool SetAvatar(string username, string avatar);
     }
 }

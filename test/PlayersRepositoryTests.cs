@@ -84,5 +84,28 @@ namespace test
             Assert.True(repo.VerifyPassword("Magictouch", "hemmelig1"));
             Assert.False(repo.VerifyPassword("Magictouch", PlayersRepository.SeedPassword));
         }
+
+        [Fact]
+        public void SeedPlayers_AllHaveAValidAvatar()
+        {
+            var repo = new PlayersRepository();
+            Assert.All(repo.GetAll(), player => Assert.Contains(player.Avatar, Player.AvailableAvatars));
+        }
+
+        [Fact]
+        public void SetAvatar_ExistingPlayer_UpdatesAvatar()
+        {
+            var repo = new PlayersRepository();
+
+            Assert.True(repo.SetAvatar("FREDERIK", "cactus"));
+            Assert.Equal("cactus", repo.GetByUsername("frederik")!.Avatar);
+        }
+
+        [Fact]
+        public void SetAvatar_UnknownPlayer_ReturnsFalse()
+        {
+            var repo = new PlayersRepository();
+            Assert.False(repo.SetAvatar("findesikke", "cactus"));
+        }
     }
 }

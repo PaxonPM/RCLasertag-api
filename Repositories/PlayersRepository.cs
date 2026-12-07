@@ -38,6 +38,7 @@ namespace RCLasertag_api.Repositories
             Email = $"{username.ToLower()}@torquewars.dk",
             PasswordHash = SeedPasswordHash,
             TruckName = truck,
+            Avatar = Player.AvailableAvatars[id % Player.AvailableAvatars.Length],
             CreatedAt = new DateTime(2026, 9, 1).AddDays(id * 5),
             Wins = wins,
             Losses = losses,
@@ -76,6 +77,19 @@ namespace RCLasertag_api.Repositories
                 player.CreatedAt = DateTime.Now;
                 _players.Add(player);
                 return player;
+            }
+        }
+
+        public bool SetAvatar(string username, string avatar)
+        {
+            lock (_lock)
+            {
+                var player = _players.FirstOrDefault(p =>
+                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+                if (player == null) return false;
+
+                player.Avatar = avatar;
+                return true;
             }
         }
 

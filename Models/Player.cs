@@ -8,6 +8,12 @@ namespace RCLasertag_api.Models
         ];
 
         // Brugernavne der ville kollidere med frontendens sider (fx /register)
+        // De ikoner spilleren kan vælge imellem (som profilbilleder på Netflix).
+        // Det er kun id'er - frontenden ved hvordan hvert ikon tegnes.
+        public static readonly string[] AvailableAvatars =
+        [
+            "flame", "bolt", "skull", "crown", "wrench", "target", "tire", "cactus"
+        ];
         public static readonly string[] ReservedUsernames =
         [
             "register", "login", "leaderboard", "about", "home", "index", "api"
@@ -20,6 +26,8 @@ namespace RCLasertag_api.Models
         // Aldrig selve passwordet - kun hashet fra PasswordHasher
         public string PasswordHash { get; set; } = "";
         public string TruckName { get; set; } = "";
+        public string Avatar { get; set; } = "";
+
         public DateTime CreatedAt { get; set; }
 
         public int Wins { get; set; }

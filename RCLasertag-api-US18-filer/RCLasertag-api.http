@@ -1,0 +1,73 @@
+@RCLasertag_api_HostAddress = http://localhost:5187
+
+GET {{RCLasertag_api_HostAddress}}/api/players
+Accept: application/json
+
+###
+
+GET {{RCLasertag_api_HostAddress}}/api/players/frederik
+Accept: application/json
+
+###
+
+GET {{RCLasertag_api_HostAddress}}/api/trucks
+Accept: application/json
+
+###
+
+# Tilfældig joke fra API Ninjas (kræver rigtig nøgle i ApiNinjas:ApiKey, ellers 503)
+GET {{RCLasertag_api_HostAddress}}/api/jokes
+Accept: application/json
+
+###
+
+POST {{RCLasertag_api_HostAddress}}/api/players
+Content-Type: application/json
+
+{
+  "username": "Magictouch",
+  "email": "magic@torquewars.dk",
+  "truckName": "Iron Hammer",
+  "password": "hemmelig1"
+}
+
+###
+
+# Seed-spillere har password "torque123"
+POST {{RCLasertag_api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "frederik",
+  "password": "torque123"
+}
+
+###
+
+# Indsæt token fra login-svaret
+POST {{RCLasertag_api_HostAddress}}/api/auth/logout
+Authorization: Bearer <token>
+
+###
+
+GET {{RCLasertag_api_HostAddress}}/api/leaderboard
+Accept: application/json
+
+###
+
+# De 8 ikoner man kan vælge imellem
+GET {{RCLasertag_api_HostAddress}}/api/avatars
+Accept: application/json
+
+###
+
+# Skift eget profilikon (indsæt token fra login-svaret). Kun egen profil kan ændres.
+PUT {{RCLasertag_api_HostAddress}}/api/players/frederik/avatar
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "avatar": "bolt"
+}
+
+###

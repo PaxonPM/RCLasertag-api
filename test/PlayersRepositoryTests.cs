@@ -25,7 +25,7 @@ namespace test
             var repo = new PlayersRepository();
             var countBefore = repo.GetAll().Count();
 
-            var added = repo.Add(new Player { Username = "Magictouch", Email = "magic@test.dk", TruckName = "Iron Hammer" });
+            var added = repo.Add(new Player { Username = "Magictouch", Email = "magic@test.dk", TruckName = "Iron Hammer" }, "hemmelig1");
 
             Assert.True(added.Id > 0);
             Assert.Equal(countBefore + 1, repo.GetAll().Count());
@@ -59,6 +59,51 @@ namespace test
         {
             var repo = new PlayersRepository();
             Assert.Null(repo.Update(new Player { Id = 999, Username = "ghost" }));
+        }
+
+        [Fact]
+        public void VerifyPassword_Correct_ReturnsTrue()
+        {
+            var repo = new PlayersRepository();
+            Assert.True(repo.VerifyPassword("frederik", PlayersRepository.SeedPassword));
+        }
+
+        [Fact]
+        public void VerifyPassword_Wrong_ReturnsFalse()
+        {
+            var repo = new PlayersRepository();
+            Assert.False(repo.VerifyPassword("frederik", "forkert"));
+        }
+
+        [Fact]
+        public void VerifyPassword_UnknownUser_ReturnsFalse()
+        {
+            var repo = new PlayersRepository();
+            Assert.False(repo.VerifyPassword("findesikke", PlayersRepository.SeedPassword));
+        }
+
+        [Fact]
+        public void VerifyPassword_UsernameIsCaseInsensitive()
+        {
+            var repo = new PlayersRepository();
+            Assert.True(repo.VerifyPassword("FREDERIK", PlayersRepository.SeedPassword));
+        }
+
+        [Fact]
+        public void VerifyPassword_IsCaseSensitive()
+        {
+            var repo = new PlayersRepository();
+            Assert.False(repo.VerifyPassword("frederik", PlayersRepository.SeedPassword.ToUpper()));
+        }
+
+        [Fact]
+        public void VerifyPassword_NewPlayer_UsesOwnPassword()
+        {
+            var repo = new PlayersRepository();
+            repo.Add(new Player { Username = "Magictouch", Email = "magic@test.dk", TruckName = "Iron Hammer" }, "hemmelig1");
+
+            Assert.True(repo.VerifyPassword("Magictouch", "hemmelig1"));
+            Assert.False(repo.VerifyPassword("Magictouch", PlayersRepository.SeedPassword));
         }
     }
 }

@@ -4,14 +4,19 @@ using RCLasertag_api.DTOs;
 using RCLasertag_api.Models;
 using RCLasertag_api.Repositories;
 using RCLasertag_api.Security;
+using RCLasertag_api.Services;
 
 namespace test
 {
     public class PlayersControllerTests
     {
         private const string Pw = PlayersRepository.SeedPassword;
+        private const string Password = "hemmelig1";
 
         private static PlayersController CreateController() => new(new PlayersRepository(), new MatchesRepository());
+
+        private static RegisterPlayerDto NewDto(string username, string email, string truck) =>
+            new() { Username = username, Email = email, TruckName = truck, Password = Password };
 
         [Fact]
         public void GetByUsername_Existing_ReturnsOk()
@@ -33,43 +38,51 @@ namespace test
         [Fact]
         public void Register_Valid_ReturnsCreated()
         {
-            var dto = new RegisterPlayerDto { Username = "Magictouch", Email = "magic@test.dk", Password = "hemmelig1", TruckName = "Iron Hammer" };
-
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
 
             var created = Assert.IsType<CreatedAtActionResult>(result.Result);
             Assert.Equal("Magictouch", ((PlayerProfileDto)created.Value!).Username);
         }
 
         [Fact]
+        public void Register_StoresHashedPassword_NotPlainText()
+        {
+            var repo = new PlayersRepository();
+            new PlayersController(repo, new MatchesRepository()).Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
+
+            var player = repo.GetByUsername("Magictouch")!;
+            Assert.False(string.IsNullOrEmpty(player.PasswordHash));
+            Assert.NotEqual(Password, player.PasswordHash);
+            Assert.True(repo.VerifyPassword("Magictouch", Password));
+        }
+
+        [Fact]
         public void Register_DuplicateUsername_ReturnsConflict()
         {
-            var dto = new RegisterPlayerDto { Username = "Frederik", Email = "ny@test.dk", Password = "hemmelig1", TruckName = "Inferno X" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("Frederik", "ny@test.dk", "Inferno X"));
             Assert.IsType<ConflictObjectResult>(result.Result);
         }
 
         [Fact]
         public void Register_DuplicateEmail_ReturnsConflict()
         {
-            var dto = new RegisterPlayerDto { Username = "nyspiller", Email = "frederik@torquewars.dk", Password = "hemmelig1", TruckName = "Inferno X" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("nyspiller", "frederik@torquewars.dk", "Inferno X"));
             Assert.IsType<ConflictObjectResult>(result.Result);
         }
 
         [Fact]
         public void Register_UnknownTruck_ReturnsBadRequest()
         {
-            var dto = new RegisterPlayerDto { Username = "nyspiller", Email = "ny@test.dk", Password = "hemmelig1", TruckName = "Batmobile" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto("nyspiller", "ny@test.dk", "Batmobile"));
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
-    
-        [Fact]
-        public void Register_ReservedUsername_ReturnsBadRequest()
+
+        [Theory]
+        [InlineData("Register")]
+        [InlineData("login")]
+        public void Register_ReservedUsername_ReturnsBadRequest(string username)
         {
-            var dto = new RegisterPlayerDto { Username = "Register", Email = "ny@test.dk", Password = "hemmelig1", TruckName = "Inferno X" };
-            var result = CreateController().Register(dto);
+            var result = CreateController().Register(NewDto(username, "ny@test.dk", "Inferno X"));
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
 
@@ -166,6 +179,21 @@ namespace test
             var hash = repo.GetByUsername("frederik")!.PasswordHash;
             Assert.True(PasswordHelper.Verify(hash, "nytpassword"));
             Assert.False(PasswordHelper.Verify(hash, Pw));
+        }
+
+        [Fact]
+        public void RegisteredPlayer_CanChangeUsernameAndPasswordAndLogIn()
+        {
+            var repo = new PlayersRepository();
+            var players = new PlayersController(repo, new MatchesRepository());
+            var auth = new AuthController(repo, new SessionStore());
+
+            Assert.IsType<CreatedAtActionResult>(players.Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer")).Result);
+            Assert.IsType<OkObjectResult>(auth.Login(new LoginDto { Username = "Magictouch", Password = Password }).Result);
+            Assert.IsType<OkObjectResult>(players.ChangeUsername("Magictouch", new ChangeUsernameDto { NewUsername = "Magic_2", CurrentPassword = Password }).Result);
+            Assert.IsType<NoContentResult>(players.ChangePassword("Magic_2", new ChangePasswordDto { CurrentPassword = Password, NewPassword = "nytpassword" }));
+            Assert.IsType<UnauthorizedObjectResult>(auth.Login(new LoginDto { Username = "Magic_2", Password = Password }).Result);
+            Assert.IsType<OkObjectResult>(auth.Login(new LoginDto { Username = "Magic_2", Password = "nytpassword" }).Result);
         }
 
         [Fact]

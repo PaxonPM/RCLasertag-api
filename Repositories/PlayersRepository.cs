@@ -93,6 +93,18 @@ namespace RCLasertag_api.Repositories
             }
         }
 
+        public Player? Update(Player player)
+        {
+            lock (_lock)
+            {
+                var index = _players.FindIndex(p => p.Id == player.Id);
+                if (index == -1) return null;
+
+                _players[index] = player;
+                return player;
+            }
+        }
+
         public bool VerifyPassword(string username, string password)
         {
             var player = GetByUsername(username);

@@ -11,6 +11,7 @@ builder.Services.AddOpenApi();
 
 // Singleton, så mock-listen overlever mellem requests
 builder.Services.AddSingleton<IPlayersRepository, PlayersRepository>();
+builder.Services.AddSingleton<IMatchesRepository, MatchesRepository>();
 builder.Services.AddSingleton<SessionStore>();
 
 // Jokes til forsiden hentes fra API Ninjas (nøgle i ApiNinjas:ApiKey)

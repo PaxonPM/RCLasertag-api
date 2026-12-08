@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using RCLasertag_api.DTOs;
 using RCLasertag_api.Models;
 using RCLasertag_api.Repositories;
+using RCLasertag_api.Security;
 
 namespace RCLasertag_api.Controllers
 {
@@ -10,10 +11,12 @@ namespace RCLasertag_api.Controllers
     public class PlayersController : ControllerBase
     {
         private readonly IPlayersRepository _repo;
+        private readonly IMatchesRepository _matches;
 
-        public PlayersController(IPlayersRepository repo)
+        public PlayersController(IPlayersRepository repo, IMatchesRepository matches)
         {
             _repo = repo;
+            _matches = matches;
         }
 
         // GET api/players
@@ -66,6 +69,55 @@ namespace RCLasertag_api.Controllers
             return CreatedAtAction(nameof(GetByUsername),
                 new { username = player.Username },
                 PlayerProfileDto.FromPlayer(player));
+        }
+
+        // PUT api/players/frederik/username
+        // Body: { "newUsername": "Frederik2", "currentPassword": "..." }
+        [HttpPut("{username}/username")]
+        public ActionResult<PlayerProfileDto> ChangeUsername(string username, [FromBody] ChangeUsernameDto dto)
+        {
+            var player = _repo.GetByUsername(username);
+            if (player == null) return NotFound();
+
+            if (!PasswordHelper.Verify(player.PasswordHash, dto.CurrentPassword))
+                return Unauthorized("Forkert password");
+
+            if (Player.ReservedUsernames.Contains(dto.NewUsername, StringComparer.OrdinalIgnoreCase))
+                return BadRequest("Det brugernavn er reserveret");
+
+            // Det er ok at "tage" sit eget navn, fx frederik -> Frederik (kun store/små bogstaver ændres)
+            var existing = _repo.GetByUsername(dto.NewUsername);
+            if (existing != null && existing.Id != player.Id)
+                return Conflict("Brugernavnet er allerede taget");
+
+            var oldUsername = player.Username;
+            player.Username = dto.NewUsername;
+            _repo.Update(player);
+
+            // Kampe peger på spillere via brugernavn, så de skal følge med
+            _matches.RenamePlayer(oldUsername, player.Username);
+
+            return Ok(PlayerProfileDto.FromPlayer(player));
+        }
+
+        // PUT api/players/frederik/password
+        // Body: { "currentPassword": "...", "newPassword": "..." }
+        [HttpPut("{username}/password")]
+        public IActionResult ChangePassword(string username, [FromBody] ChangePasswordDto dto)
+        {
+            var player = _repo.GetByUsername(username);
+            if (player == null) return NotFound();
+
+            if (!PasswordHelper.Verify(player.PasswordHash, dto.CurrentPassword))
+                return Unauthorized("Forkert password");
+
+            if (dto.NewPassword == dto.CurrentPassword)
+                return BadRequest("Det nye password skal være forskelligt fra det nuværende");
+
+            player.PasswordHash = PasswordHelper.Hash(dto.NewPassword);
+            _repo.Update(player);
+
+            return NoContent();
         }
     }
 }

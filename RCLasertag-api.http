@@ -27,8 +27,38 @@ Content-Type: application/json
 {
   "username": "Magictouch",
   "email": "magic@torquewars.dk",
-  "truckName": "Iron Hammer",
-  "password": "hemmelig1"
+  "password": "hemmelig1",
+  "truckName": "Iron Hammer"
+}
+
+###
+
+PUT {{RCLasertag_api_HostAddress}}/api/players/frederik/username
+Content-Type: application/json
+
+{
+  "newUsername": "Frederik_RC",
+  "currentPassword": "torque123"
+}
+
+###
+
+PUT {{RCLasertag_api_HostAddress}}/api/players/frederik/password
+Content-Type: application/json
+
+{
+  "currentPassword": "torque123",
+  "newPassword": "nytpassword"
+}
+
+###
+
+POST {{RCLasertag_api_HostAddress}}/api/matches
+Content-Type: application/json
+
+{
+  "inviterUsername": "frederik",
+  "opponentUsername": "dustqueen"
 }
 
 ###
@@ -44,6 +74,25 @@ Content-Type: application/json
 
 ###
 
+GET {{RCLasertag_api_HostAddress}}/api/matches/active
+Accept: application/json
+
+###
+
+# Det Pi 1 sender. Prøv COUNTDOWN først, så PLAYING med lavere HP.
+POST {{RCLasertag_api_HostAddress}}/api/matches/active/state
+Content-Type: application/json
+
+{
+  "round": 1,
+  "phase": "COUNTDOWN",
+  "hp1": 10,
+  "hp2": 10,
+  "winner": null,
+  "maxHp": 10
+}
+
+###
 # Indsæt token fra login-svaret
 POST {{RCLasertag_api_HostAddress}}/api/auth/logout
 Authorization: Bearer <token>

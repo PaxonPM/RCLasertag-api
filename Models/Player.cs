@@ -16,14 +16,14 @@ namespace RCLasertag_api.Models
         ];
         public static readonly string[] ReservedUsernames =
         [
-            "register", "login", "leaderboard", "about", "home", "index", "api"
+            "register", "login", "leaderboard", "about", "home", "index", "api", "match"
         ];
 
         public int Id { get; set; }
         public string Username { get; set; } = "";
         public string Email { get; set; } = "";
 
-        // Aldrig selve passwordet - kun hashet fra PasswordHasher
+        // Kun hashen gemmes - aldrig selve passwordet. Sendes aldrig ud via API'en.
         public string PasswordHash { get; set; } = "";
         public string TruckName { get; set; } = "";
         public string Avatar { get; set; } = "";

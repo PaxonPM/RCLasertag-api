@@ -87,6 +87,48 @@ namespace test
         }
 
         [Fact]
+        public void GetByUsername_Existing_IncludesAvatarInProfile()
+        {
+            var result = CreateController().GetByUsername("frederik");
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            var dto = Assert.IsType<PlayerProfileDto>(ok.Value);
+            Assert.Contains(dto.Avatar, Player.AvailableAvatars);
+        }
+
+        [Fact]
+        public void Register_WithAvatar_StoresChosenAvatar()
+        {
+            var dto = NewDto("Magictouch", "magic@test.dk", "Iron Hammer");
+            dto.Avatar = "skull";
+
+            var result = CreateController().Register(dto);
+
+            var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+            Assert.Equal("skull", ((PlayerProfileDto)created.Value!).Avatar);
+        }
+
+        [Fact]
+        public void Register_WithoutAvatar_GetsDefaultAvatar()
+        {
+            var result = CreateController().Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
+
+            var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+            Assert.Contains(((PlayerProfileDto)created.Value!).Avatar, Player.AvailableAvatars);
+        }
+
+        [Fact]
+        public void Register_UnknownAvatar_ReturnsBadRequest()
+        {
+            var dto = NewDto("Magictouch", "magic@test.dk", "Iron Hammer");
+            dto.Avatar = "uploaded-photo.png";
+
+            var result = CreateController().Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result.Result);
+        }
+
+        [Fact]
         public void Register_StoresHashedPassword()
         {
             var repo = new PlayersRepository();

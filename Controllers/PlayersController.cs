@@ -47,18 +47,24 @@ namespace RCLasertag_api.Controllers
             if (!Player.AvailableTrucks.Contains(dto.TruckName))
                 return BadRequest("Ukendt truck");
 
+            if (dto.Avatar != null && !Player.AvailableAvatars.Contains(dto.Avatar))
+                return BadRequest("Ukendt ikon");
+
             if (_repo.UsernameExists(dto.Username))
                 return Conflict("Brugernavnet er allerede taget");
 
             if (_repo.EmailExists(dto.Email))
                 return Conflict("Der findes allerede en spiller med den email");
 
-            var player = _repo.Add(new Player
+            var newPlayer = new Player
             {
                 Username = dto.Username,
                 Email = dto.Email,
                 TruckName = dto.TruckName
-            }, dto.Password);
+            };
+            if (dto.Avatar != null) newPlayer.Avatar = dto.Avatar;
+
+            var player = _repo.Add(newPlayer, dto.Password);
 
             return CreatedAtAction(nameof(GetByUsername),
                 new { username = player.Username },

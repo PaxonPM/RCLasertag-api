@@ -44,9 +44,8 @@ namespace RCLasertag_api.Controllers
         [HttpPost("logout")]
         public IActionResult Logout([FromHeader(Name = "Authorization")] string? authorization)
         {
-            const string prefix = "Bearer ";
-            if (authorization != null && authorization.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                _sessions.Remove(authorization[prefix.Length..].Trim());
+            var token = BearerToken.Parse(authorization);
+            if (token != null) _sessions.Remove(token);
 
             return NoContent();
         }

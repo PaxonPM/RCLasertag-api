@@ -45,6 +45,20 @@ namespace RCLasertag_api.Repositories
             }
         }
 
+        public void RenamePlayer(string oldUsername, string newUsername)
+        {
+            lock (_lock)
+            {
+                foreach (var match in _matches)
+                {
+                    if (match.Player1Username.Equals(oldUsername, StringComparison.OrdinalIgnoreCase))
+                        match.Player1Username = newUsername;
+                    if (match.Player2Username.Equals(oldUsername, StringComparison.OrdinalIgnoreCase))
+                        match.Player2Username = newUsername;
+                }
+            }
+        }
+
         private Match? FindActive() =>
             _matches.Where(m => m.IsActive).OrderByDescending(m => m.Id).FirstOrDefault();
     }

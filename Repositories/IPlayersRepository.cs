@@ -14,5 +14,8 @@ namespace RCLasertag_api.Repositories
 
         // True hvis brugernavnet findes og passwordet passer
         bool VerifyPassword(string username, string password);
+
+        /// <summary>Gemmer ændringer på en eksisterende spiller (matches på Id). Returnerer null hvis den ikke findes.</summary>
+        Player? Update(Player player);
     }
 }

@@ -15,6 +15,12 @@ Accept: application/json
 
 ###
 
+# Tilfældig joke fra API Ninjas (kræver rigtig nøgle i ApiNinjas:ApiKey, ellers 503)
+GET {{RCLasertag_api_HostAddress}}/api/jokes
+Accept: application/json
+
+###
+
 POST {{RCLasertag_api_HostAddress}}/api/players
 Content-Type: application/json
 
@@ -57,6 +63,17 @@ Content-Type: application/json
 
 ###
 
+# Seed-spillere har password "torque123"
+POST {{RCLasertag_api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "frederik",
+  "password": "torque123"
+}
+
+###
+
 GET {{RCLasertag_api_HostAddress}}/api/matches/active
 Accept: application/json
 
@@ -74,5 +91,15 @@ Content-Type: application/json
   "winner": null,
   "maxHp": 10
 }
+
+###
+# Indsæt token fra login-svaret
+POST {{RCLasertag_api_HostAddress}}/api/auth/logout
+Authorization: Bearer <token>
+
+###
+
+GET {{RCLasertag_api_HostAddress}}/api/leaderboard
+Accept: application/json
 
 ###

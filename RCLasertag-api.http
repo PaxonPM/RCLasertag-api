@@ -33,6 +33,16 @@ Content-Type: application/json
 
 ###
 
+POST {{RCLasertag_api_HostAddress}}/api/matches
+Content-Type: application/json
+
+{
+  "inviterUsername": "frederik",
+  "opponentUsername": "dustqueen"
+}
+
+###
+
 # Seed-spillere har password "torque123"
 POST {{RCLasertag_api_HostAddress}}/api/auth/login
 Content-Type: application/json
@@ -44,6 +54,25 @@ Content-Type: application/json
 
 ###
 
+GET {{RCLasertag_api_HostAddress}}/api/matches/active
+Accept: application/json
+
+###
+
+# Det Pi 1 sender. Prøv COUNTDOWN først, så PLAYING med lavere HP.
+POST {{RCLasertag_api_HostAddress}}/api/matches/active/state
+Content-Type: application/json
+
+{
+  "round": 1,
+  "phase": "COUNTDOWN",
+  "hp1": 10,
+  "hp2": 10,
+  "winner": null,
+  "maxHp": 10
+}
+
+###
 # Indsæt token fra login-svaret
 POST {{RCLasertag_api_HostAddress}}/api/auth/logout
 Authorization: Bearer <token>

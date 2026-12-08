@@ -10,7 +10,7 @@ namespace RCLasertag_api.Models
         // Brugernavne der ville kollidere med frontendens sider (fx /register)
         public static readonly string[] ReservedUsernames =
         [
-            "register", "login", "leaderboard", "about", "home", "index", "api"
+            "register", "login", "leaderboard", "about", "home", "index", "api", "match"
         ];
 
         public int Id { get; set; }

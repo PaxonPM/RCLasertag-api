@@ -55,7 +55,7 @@ namespace RCLasertag_api.Controllers
                 Username = dto.Username,
                 Email = dto.Email,
                 TruckName = dto.TruckName
-            });
+            }, dto.Password);
 
             return CreatedAtAction(nameof(GetByUsername),
                 new { username = player.Username },

@@ -1,4 +1,5 @@
 using RCLasertag_api.Repositories;
+using RCLasertag_api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,11 @@ builder.Services.AddOpenApi();
 // Singleton, så mock-listen overlever mellem requests
 builder.Services.AddSingleton<IPlayersRepository, PlayersRepository>();
 builder.Services.AddSingleton<IMatchesRepository, MatchesRepository>();
+builder.Services.AddSingleton<SessionStore>();
+
+// Jokes til forsiden hentes fra API Ninjas (nøgle i ApiNinjas:ApiKey)
+builder.Services.AddHttpClient<IJokeService, JokeService>(client =>
+    client.Timeout = TimeSpan.FromSeconds(5));
 
 // Frontenden ligger i et andet repo og kører på en anden port/domæne,
 // så API'en skal tillade kald derfra

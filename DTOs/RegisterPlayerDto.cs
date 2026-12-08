@@ -15,6 +15,10 @@ namespace RCLasertag_api.DTOs
         [EmailAddress(ErrorMessage = "Ugyldig email")]
         public string Email { get; set; } = "";
 
+        [Required(ErrorMessage = "Adgangskode er påkrævet")]
+        [MinLength(6, ErrorMessage = "Adgangskoden skal være mindst 6 tegn")]
+        public string Password { get; set; } = "";
+
         [Required(ErrorMessage = "Vælg en truck")]
         public string TruckName { get; set; } = "";
     }

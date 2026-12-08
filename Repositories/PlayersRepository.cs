@@ -1,4 +1,5 @@
 using RCLasertag_api.Models;
+using RCLasertag_api.Security;
 
 namespace RCLasertag_api.Repositories
 {
@@ -22,11 +23,17 @@ namespace RCLasertag_api.Repositories
             Seed(12, "dustqueen",   "Dust Devil",    8,  9,  131)
         ];
 
+        // Alle mock-spillere har passwordet "torque123".
+        // Hashen beregnes én gang (det er bevidst langsomt at hashe) og deles af alle seeds.
+        public const string SeedPassword = "torque123";
+        private static readonly Lazy<string> SeedPasswordHash = new(() => PasswordHelper.Hash(SeedPassword));
+
         private static Player Seed(int id, string username, string truck, int wins, int losses, int hits) => new()
         {
             Id = id,
             Username = username,
             Email = $"{username.ToLower()}@torquewars.dk",
+            PasswordHash = SeedPasswordHash.Value,
             TruckName = truck,
             CreatedAt = new DateTime(2026, 9, 1).AddDays(id * 5),
             Wins = wins,
@@ -63,6 +70,18 @@ namespace RCLasertag_api.Repositories
                 player.Id = _players.Count == 0 ? 1 : _players.Max(p => p.Id) + 1;
                 player.CreatedAt = DateTime.Now;
                 _players.Add(player);
+                return player;
+            }
+        }
+
+        public Player? Update(Player player)
+        {
+            lock (_lock)
+            {
+                var index = _players.FindIndex(p => p.Id == player.Id);
+                if (index == -1) return null;
+
+                _players[index] = player;
                 return player;
             }
         }

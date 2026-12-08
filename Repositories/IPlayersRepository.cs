@@ -9,5 +9,8 @@ namespace RCLasertag_api.Repositories
         bool UsernameExists(string username);
         bool EmailExists(string email);
         Player Add(Player player);
+
+        /// <summary>Gemmer ændringer på en eksisterende spiller (matches på Id). Returnerer null hvis den ikke findes.</summary>
+        Player? Update(Player player);
     }
 }

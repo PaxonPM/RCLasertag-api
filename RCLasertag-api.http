@@ -21,7 +21,28 @@ Content-Type: application/json
 {
   "username": "Magictouch",
   "email": "magic@torquewars.dk",
+  "password": "hemmelig1",
   "truckName": "Iron Hammer"
+}
+
+###
+
+PUT {{RCLasertag_api_HostAddress}}/api/players/frederik/username
+Content-Type: application/json
+
+{
+  "newUsername": "Frederik_RC",
+  "currentPassword": "torque123"
+}
+
+###
+
+PUT {{RCLasertag_api_HostAddress}}/api/players/frederik/password
+Content-Type: application/json
+
+{
+  "currentPassword": "torque123",
+  "newPassword": "nytpassword"
 }
 
 ###

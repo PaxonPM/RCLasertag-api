@@ -16,6 +16,9 @@ namespace RCLasertag_api.Models
         public int Id { get; set; }
         public string Username { get; set; } = "";
         public string Email { get; set; } = "";
+
+        // Kun hashen gemmes - aldrig selve passwordet. Sendes aldrig ud via API'en.
+        public string PasswordHash { get; set; } = "";
         public string TruckName { get; set; } = "";
         public DateTime CreatedAt { get; set; }
 

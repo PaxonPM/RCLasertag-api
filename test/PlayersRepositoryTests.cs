@@ -39,5 +39,26 @@ namespace test
             Assert.True(repo.EmailExists("FREDERIK@torquewars.dk"));
             Assert.False(repo.EmailExists("ny@test.dk"));
         }
+
+        [Fact]
+        public void Update_ReplacesPlayer()
+        {
+            var repo = new PlayersRepository();
+            var player = repo.GetByUsername("frederik")!;
+
+            player.Username = "Fred_99";
+            var updated = repo.Update(player);
+
+            Assert.NotNull(updated);
+            Assert.NotNull(repo.GetByUsername("fred_99"));
+            Assert.Null(repo.GetByUsername("frederik"));
+        }
+
+        [Fact]
+        public void Update_Unknown_ReturnsNull()
+        {
+            var repo = new PlayersRepository();
+            Assert.Null(repo.Update(new Player { Id = 999, Username = "ghost" }));
+        }
     }
 }

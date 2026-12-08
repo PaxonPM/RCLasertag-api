@@ -36,6 +36,11 @@ namespace RCLasertag_api.Models
 
         public bool IsActive => Status is not (MatchStatus.Finished or MatchStatus.Cancelled);
 
+        // Hvert skud tager præcis 1 HP (se hp_game.py), så antal træffere
+        // er det HP modstanderen har mistet.
+        public int Player1Hits => MaxHp - Player2Hp;
+        public int Player2Hits => MaxHp - Player1Hp;
+
         public string? WinnerUsername => WinnerSlot switch
         {
             1 => Player1Username,

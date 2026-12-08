@@ -93,6 +93,21 @@ namespace RCLasertag_api.Repositories
             }
         }
 
+        public bool RecordMatchResult(string username, bool won, int hitsLanded)
+        {
+            lock (_lock)
+            {
+                var player = _players.FirstOrDefault(p =>
+                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+                if (player == null) return false;
+
+                if (won) player.Wins++;
+                else player.Losses++;
+                player.HitsLanded += Math.Max(0, hitsLanded);
+                return true;
+            }
+        }
+
         public Player? Update(Player player)
         {
             lock (_lock)

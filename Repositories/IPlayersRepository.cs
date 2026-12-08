@@ -20,5 +20,8 @@ namespace RCLasertag_api.Repositories
 
         /// <summary>Gemmer ændringer på en eksisterende spiller (matches på Id). Returnerer null hvis den ikke findes.</summary>
         Player? Update(Player player);
+
+        /// <summary>Lægger en færdig kamp til spillerens statistik. False hvis spilleren ikke findes.</summary>
+        bool RecordMatchResult(string username, bool won, int hitsLanded);
     }
 }

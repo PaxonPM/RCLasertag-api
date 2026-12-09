@@ -33,6 +33,45 @@ namespace test
         }
 
         [Fact]
+        public void Seed_HasExactlyOneAdmin_RubberDuck()
+        {
+            var repo = new PlayersRepository();
+            var admin = Assert.Single(repo.GetAll(), p => p.IsAdmin);
+            Assert.Equal("RubberDuck", admin.Username);
+        }
+
+        [Fact]
+        public void Remove_ExistingPlayer_RemovesItAndReturnsTrue()
+        {
+            var repo = new PlayersRepository();
+            var countBefore = repo.GetAll().Count();
+
+            Assert.True(repo.Remove("FREDERIK"));
+
+            Assert.Null(repo.GetByUsername("frederik"));
+            Assert.Equal(countBefore - 1, repo.GetAll().Count());
+        }
+
+        [Fact]
+        public void Remove_UnknownPlayer_ReturnsFalseAndRemovesNothing()
+        {
+            var repo = new PlayersRepository();
+            var countBefore = repo.GetAll().Count();
+
+            Assert.False(repo.Remove("findesikke"));
+            Assert.Equal(countBefore, repo.GetAll().Count());
+        }
+
+        [Fact]
+        public void Remove_RemovedPlayerCanNoLongerPassVerifyPassword()
+        {
+            var repo = new PlayersRepository();
+            repo.Remove("frederik");
+
+            Assert.False(repo.VerifyPassword("frederik", PlayersRepository.SeedPassword));
+        }
+
+        [Fact]
         public void EmailExists_IsCaseInsensitive()
         {
             var repo = new PlayersRepository();

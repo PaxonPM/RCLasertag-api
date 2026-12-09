@@ -24,6 +24,32 @@ namespace test
         }
 
         [Fact]
+        public void RemoveUser_InvalidatesAllTokensOfThatUserOnly()
+        {
+            var store = new SessionStore();
+            var first = store.Create("frederik");
+            var second = store.Create("FREDERIK");
+            var other = store.Create("dustqueen");
+
+            store.RemoveUser("frederik");
+
+            Assert.Null(store.GetUsername(first));
+            Assert.Null(store.GetUsername(second));
+            Assert.Equal("dustqueen", store.GetUsername(other));
+        }
+
+        [Fact]
+        public void RemoveUser_UnknownUser_DoesNothing()
+        {
+            var store = new SessionStore();
+            var token = store.Create("frederik");
+
+            store.RemoveUser("findesikke");
+
+            Assert.Equal("frederik", store.GetUsername(token));
+        }
+
+        [Fact]
         public void Remove_MakesTokenInvalid()
         {
             var store = new SessionStore();

@@ -35,7 +35,8 @@ namespace RCLasertag_api.Controllers
             {
                 Token = _sessions.Create(player.Username),
                 Username = player.Username,
-                Email = player.Email
+                Email = player.Email,
+                IsAdmin = player.IsAdmin
             });
         }
 

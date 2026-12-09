@@ -121,5 +121,79 @@ namespace test
             Assert.Equal("Finished", finished.Status);
             Assert.Equal("dustqueen", finished.Winner);
         }
+
+        // ---------- Statistik efter kamp ----------
+
+        private static (MatchesController controller, PlayersRepository players) CreateWithPlayers()
+        {
+            var players = new PlayersRepository();
+            return (new MatchesController(new MatchesRepository(), players), players);
+        }
+
+        private static void PlayToResult(MatchesController controller, int hp1, int hp2, int? winner)
+        {
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "COUNTDOWN", Hp1 = 10, Hp2 = 10, MaxHp = 10 });
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "PLAYING", Hp1 = hp1, Hp2 = hp2, MaxHp = 10 });
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "RESULT", Hp1 = hp1, Hp2 = hp2, Winner = winner, MaxHp = 10 });
+        }
+
+        [Fact]
+        public void ReportState_Result_UpdatesWinsLossesAndHits()
+        {
+            var (controller, players) = CreateWithPlayers();
+            CreateValid(controller); // frederik (14-6, 212 hits) mod dustqueen (8-9, 131 hits)
+
+            PlayToResult(controller, hp1: 0, hp2: 4, winner: 2);
+
+            var frederik = players.GetByUsername("frederik")!;
+            var dustqueen = players.GetByUsername("dustqueen")!;
+            Assert.Equal(14, frederik.Wins);
+            Assert.Equal(7, frederik.Losses);
+            Assert.Equal(212 + 6, frederik.HitsLanded);   // dustqueen mistede 6 HP
+            Assert.Equal(9, dustqueen.Wins);
+            Assert.Equal(9, dustqueen.Losses);
+            Assert.Equal(131 + 10, dustqueen.HitsLanded); // frederik mistede alle 10 HP
+        }
+
+        [Fact]
+        public void ReportState_ResultSentTwice_CountsOnlyOnce()
+        {
+            var (controller, players) = CreateWithPlayers();
+            CreateValid(controller);
+
+            PlayToResult(controller, hp1: 0, hp2: 4, winner: 2);
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "RESULT", Hp1 = 0, Hp2 = 4, Winner = 2, MaxHp = 10 });
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "REMATCH", Hp1 = 0, Hp2 = 4, Winner = 2, MaxHp = 10 });
+
+            Assert.Equal(9, players.GetByUsername("dustqueen")!.Wins);
+            Assert.Equal(7, players.GetByUsername("frederik")!.Losses);
+        }
+
+        [Fact]
+        public void ReportState_PlayingOnly_DoesNotChangeStats()
+        {
+            var (controller, players) = CreateWithPlayers();
+            CreateValid(controller);
+
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "COUNTDOWN", Hp1 = 10, Hp2 = 10, MaxHp = 10 });
+            controller.ReportState(new GameStateDto { Round = 1, Phase = "PLAYING", Hp1 = 3, Hp2 = 5, MaxHp = 10 });
+
+            var frederik = players.GetByUsername("frederik")!;
+            Assert.Equal(14, frederik.Wins);
+            Assert.Equal(6, frederik.Losses);
+            Assert.Equal(212, frederik.HitsLanded);
+        }
+
+        [Fact]
+        public void ReportState_ResultWithoutWinner_DoesNotChangeStats()
+        {
+            var (controller, players) = CreateWithPlayers();
+            CreateValid(controller);
+
+            PlayToResult(controller, hp1: 5, hp2: 5, winner: null);
+
+            Assert.Equal(6, players.GetByUsername("frederik")!.Losses);
+            Assert.Equal(9, players.GetByUsername("dustqueen")!.Losses);
+        }
     }
 }

@@ -71,11 +71,26 @@ namespace RCLasertag_api.Controllers
         {
             var match = _matches.UpdateActive(
                 m => m.ApplyGameState(dto.Round, dto.Phase, dto.Hp1, dto.Hp2, dto.Winner, dto.MaxHp),
-                out _);
+                out var changed);
 
             if (match == null) return NotFound("Der er ingen aktiv kamp");
 
+            // Kampen er ikke aktiv mere når den er færdig, så den bliver kun
+            // fundet (og talt med i statistikken) én gang - også hvis Pi'en
+            // sender RESULT igen.
+            if (changed && match.Status == MatchStatus.Finished)
+                RecordStats(match);
+
             return Ok(ToDto(match));
+        }
+
+        // Uden en vinder (fx afbrudt kamp) tæller kampen ikke med i statistikken.
+        private void RecordStats(Match match)
+        {
+            if (match.WinnerSlot is not (1 or 2)) return;
+
+            _players.RecordMatchResult(match.Player1Username, match.WinnerSlot == 1, match.Player1Hits);
+            _players.RecordMatchResult(match.Player2Username, match.WinnerSlot == 2, match.Player2Hits);
         }
 
         private MatchDto ToDto(Match match) =>

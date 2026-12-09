@@ -3,6 +3,7 @@ using RCLasertag_api.Controllers;
 using RCLasertag_api.DTOs;
 using RCLasertag_api.Models;
 using RCLasertag_api.Repositories;
+using RCLasertag_api.Services;
 
 namespace test
 {
@@ -57,7 +58,7 @@ namespace test
         [Fact]
         public void GetLeaderboard_IncludesNewlyRegisteredPlayer()
         {
-            var registration = new PlayersController(_repo, new MatchesRepository()).Register(new RegisterPlayerDto
+            var registration = new PlayersController(_repo, new MatchesRepository(), new SessionStore()).Register(new RegisterPlayerDto
             {
                 Username = "newpilot",
                 Email = "newpilot@example.com",

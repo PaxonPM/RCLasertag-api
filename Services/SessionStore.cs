@@ -19,5 +19,16 @@ namespace RCLasertag_api.Services
             _sessions.TryGetValue(token, out var username) ? username : null;
 
         public void Remove(string token) => _sessions.TryRemove(token, out _);
+
+        // Når en spiller skifter navn, skal dens logins følge med -
+        // ellers peger tokenet på det gamle navn, og fx skift af ikon giver 403.
+        public void RenameUser(string oldUsername, string newUsername)
+        {
+            foreach (var (token, username) in _sessions)
+            {
+                if (username.Equals(oldUsername, StringComparison.OrdinalIgnoreCase))
+                    _sessions[token] = newUsername;
+            }
+        }
     }
 }

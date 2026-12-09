@@ -3,6 +3,7 @@ using RCLasertag_api.DTOs;
 using RCLasertag_api.Models;
 using RCLasertag_api.Repositories;
 using RCLasertag_api.Security;
+using RCLasertag_api.Services;
 
 namespace RCLasertag_api.Controllers
 {
@@ -12,11 +13,13 @@ namespace RCLasertag_api.Controllers
     {
         private readonly IPlayersRepository _repo;
         private readonly IMatchesRepository _matches;
+        private readonly SessionStore _sessions;
 
-        public PlayersController(IPlayersRepository repo, IMatchesRepository matches)
+        public PlayersController(IPlayersRepository repo, IMatchesRepository matches, SessionStore sessions)
         {
             _repo = repo;
             _matches = matches;
+            _sessions = sessions;
         }
 
         // GET api/players
@@ -96,6 +99,9 @@ namespace RCLasertag_api.Controllers
 
             // Kampe peger på spillere via brugernavn, så de skal følge med
             _matches.RenamePlayer(oldUsername, player.Username);
+
+            // ...og det samme gør spillerens logins
+            _sessions.RenameUser(oldUsername, player.Username);
 
             return Ok(PlayerProfileDto.FromPlayer(player));
         }

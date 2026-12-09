@@ -30,6 +30,10 @@ namespace RCLasertag_api.Models
         // Standardikon indtil spilleren selv vælger et
         public string Avatar { get; set; } = AvailableAvatars[0];
 
+
+        // Administratorer kan fjerne andre brugere. Sættes aldrig ud fra klientens input.
+        public bool IsAdmin { get; set; }
+
         public DateTime CreatedAt { get; set; }
 
         public int Wins { get; set; }

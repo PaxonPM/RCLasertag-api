@@ -17,7 +17,8 @@ namespace RCLasertag_api.Repositories
 
         private readonly List<Player> _players =
         [
-            Seed(1,  "RubberDuck",  "Inferno X",   142, 18, 3891),
+                       // RubberDuck er administrator i mock-dataen
+            Seed(1,  "RubberDuck",  "Inferno X",   142, 18, 3891, isAdmin: true),
             Seed(2,  "TorqueMaster","Iron Hammer", 126, 22, 3407),
             Seed(3,  "NitroPanda",  "Sand Viper",  118, 27, 3204),
             Seed(4,  "SteelHawk",   "Iron Hammer", 110, 30, 2997),
@@ -31,7 +32,7 @@ namespace RCLasertag_api.Repositories
             Seed(12, "dustqueen",   "Dust Devil",    8,  9,  131)
         ];
 
-        private static Player Seed(int id, string username, string truck, int wins, int losses, int hits) => new()
+        private static Player Seed(int id, string username, string truck, int wins, int losses, int hits, bool isAdmin = false) => new()
         {
             Id = id,
             Username = username,
@@ -42,8 +43,10 @@ namespace RCLasertag_api.Repositories
             CreatedAt = new DateTime(2026, 9, 1).AddDays(id * 5),
             Wins = wins,
             Losses = losses,
-            HitsLanded = hits
+            HitsLanded = hits,
+            IsAdmin = isAdmin
         };
+    };
 
         private readonly object _lock = new();
 
@@ -93,7 +96,14 @@ namespace RCLasertag_api.Repositories
             }
         }
 
-        public bool RecordMatchResult(string username, bool won, int hitsLanded)
+             public bool Remove(string username)
+             {
+                      lock (_lock)
+                      return _players.RemoveAll(p =>
+                      p.Username.Equals(username, StringComparison.OrdinalIgnoreCase)) > 0;
+             }
+
+    public bool RecordMatchResult(string username, bool won, int hitsLanded)
         {
             lock (_lock)
             {

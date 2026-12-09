@@ -13,7 +13,7 @@ namespace test
         private const string Pw = PlayersRepository.SeedPassword;
         private const string Password = "hemmelig1";
 
-        private static PlayersController CreateController() => new(new PlayersRepository(), new MatchesRepository());
+        private static PlayersController CreateController() => new(new PlayersRepository(), new MatchesRepository(), new SessionStore());
 
         private static RegisterPlayerDto NewDto(string username, string email, string truck) =>
             new() { Username = username, Email = email, TruckName = truck, Password = Password };
@@ -48,7 +48,7 @@ namespace test
         public void Register_StoresHashedPassword_NotPlainText()
         {
             var repo = new PlayersRepository();
-            new PlayersController(repo, new MatchesRepository()).Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
+            new PlayersController(repo, new MatchesRepository(), new SessionStore()).Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
 
             var player = repo.GetByUsername("Magictouch")!;
             Assert.False(string.IsNullOrEmpty(player.PasswordHash));
@@ -132,7 +132,7 @@ namespace test
         public void Register_StoresHashedPassword()
         {
             var repo = new PlayersRepository();
-            var controller = new PlayersController(repo, new MatchesRepository());
+            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore());
 
             controller.Register(new RegisterPlayerDto { Username = "Magictouch", Email = "magic@test.dk", Password = "hemmelig1", TruckName = "Iron Hammer" });
 
@@ -147,7 +147,7 @@ namespace test
         public void ChangeUsername_Valid_ReturnsOkAndRenames()
         {
             var repo = new PlayersRepository();
-            var controller = new PlayersController(repo, new MatchesRepository());
+            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore());
 
             var result = controller.ChangeUsername("frederik", new ChangeUsernameDto { NewUsername = "Fred_99", CurrentPassword = Pw });
 
@@ -155,6 +155,18 @@ namespace test
             Assert.Equal("Fred_99", ((PlayerProfileDto)ok.Value!).Username);
             Assert.Null(repo.GetByUsername("frederik"));
             Assert.NotNull(repo.GetByUsername("fred_99"));
+        }
+
+        [Fact]
+        public void ChangeUsername_Valid_KeepsLoginSessionOnNewName()
+        {
+            var sessions = new SessionStore();
+            var controller = new PlayersController(new PlayersRepository(), new MatchesRepository(), sessions);
+            var token = sessions.Create("frederik");
+
+            controller.ChangeUsername("frederik", new ChangeUsernameDto { NewUsername = "Fred_99", CurrentPassword = Pw });
+
+            Assert.Equal("Fred_99", sessions.GetUsername(token));
         }
 
         [Fact]
@@ -198,7 +210,7 @@ namespace test
         public void ChangeUsername_UpdatesExistingMatches()
         {
             var matches = new MatchesRepository();
-            var controller = new PlayersController(new PlayersRepository(), matches);
+            var controller = new PlayersController(new PlayersRepository(), matches, new SessionStore());
             var match = matches.Add(new Match { Player1Username = "frederik", Player2Username = "dustqueen" });
 
             controller.ChangeUsername("frederik", new ChangeUsernameDto { NewUsername = "Fred_99", CurrentPassword = Pw });
@@ -213,7 +225,7 @@ namespace test
         public void ChangePassword_Valid_ReturnsNoContentAndNewPasswordWorks()
         {
             var repo = new PlayersRepository();
-            var controller = new PlayersController(repo, new MatchesRepository());
+            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore());
 
             var result = controller.ChangePassword("frederik", new ChangePasswordDto { CurrentPassword = Pw, NewPassword = "nytpassword" });
 
@@ -227,7 +239,7 @@ namespace test
         public void RegisteredPlayer_CanChangeUsernameAndPasswordAndLogIn()
         {
             var repo = new PlayersRepository();
-            var players = new PlayersController(repo, new MatchesRepository());
+            var players = new PlayersController(repo, new MatchesRepository(), new SessionStore());
             var auth = new AuthController(repo, new SessionStore());
 
             Assert.IsType<CreatedAtActionResult>(players.Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer")).Result);

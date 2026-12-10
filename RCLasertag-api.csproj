@@ -16,6 +16,7 @@
        and generated files out of the web project's default compile glob. -->
   <ItemGroup>
     <Compile Remove="test\**" />
+    <Content Remove="test\**" />
     <EmbeddedResource Remove="test\**" />
     <None Remove="test\**" />
   </ItemGroup>

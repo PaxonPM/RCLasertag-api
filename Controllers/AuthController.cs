@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RCLasertag_api.DTOs;
 using RCLasertag_api.Repositories;
+using RCLasertag_api.Security;
 using RCLasertag_api.Services;
 
 namespace RCLasertag_api.Controllers
@@ -24,10 +25,9 @@ namespace RCLasertag_api.Controllers
         [HttpPost("login")]
         public ActionResult<LoginResponseDto> Login([FromBody] LoginDto dto)
         {
-            if (!_repo.VerifyPassword(dto.Username, dto.Password))
+            var player = _repo.GetByUsername(dto.Username);
+            if (player == null || !PasswordHelper.Verify(player.PasswordHash, dto.Password))
                 return Unauthorized(WrongCredentialsMessage);
-
-            var player = _repo.GetByUsername(dto.Username)!;
 
             return Ok(new LoginResponseDto
             {

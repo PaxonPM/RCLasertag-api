@@ -16,8 +16,8 @@ namespace RCLasertag_api.Models
         public const int DefaultMaxHp = 10;
 
         public int Id { get; set; }
-        public string Player1Username { get; set; } = "";
-        public string Player2Username { get; set; } = "";
+        public int Player1Id { get; set; }
+        public int Player2Id { get; set; }
 
         public int MaxHp { get; set; } = DefaultMaxHp;
         public int Player1Hp { get; set; } = DefaultMaxHp;
@@ -37,13 +37,6 @@ namespace RCLasertag_api.Models
         // 1 skud = 1 HP
         public int Player1Hits => MaxHp - Player2Hp;
         public int Player2Hits => MaxHp - Player1Hp;
-
-        public string? WinnerUsername => WinnerSlot switch
-        {
-            1 => Player1Username,
-            2 => Player2Username,
-            _ => null
-        };
 
         public bool ApplyGameState(int round, string phase, int hp1, int hp2, int? winner, int maxHp)
         {

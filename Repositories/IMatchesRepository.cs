@@ -7,7 +7,6 @@ namespace RCLasertag_api.Repositories
         Match? GetById(int id);
         Match? GetActive();
         Match Add(Match match);
-        Match? UpdateActive(Func<Match, bool> change, out bool changed);
-        void RenamePlayer(string oldUsername, string newUsername);
+        (Match? Match, bool Changed) UpdateActive(Func<Match, bool> change);
     }
 }

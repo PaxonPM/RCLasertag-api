@@ -21,6 +21,7 @@ namespace RCLasertag_api.Controllers
             return Ok(_repo.GetAll()
                 .OrderByDescending(player => player.Wins)
                 .ThenBy(player => player.Losses)
+                .ThenBy(player => player.Username)
                 .Select(PlayerProfileDto.FromPlayer));
         }
     }

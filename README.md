@@ -42,7 +42,7 @@ Passwords gemmes kun som hash (`Security/PasswordHelper.cs`). Alle mock-spillere
 Mock-administratoren er `RubberDuck` (password `torque123`). Login-svaret indeholder `isAdmin`. En fjernet spiller forsvinder fra leaderboardet, kan ikke logge ind, og alle spillerens logins bliver ugyldige.
 Ændring af brugernavn/password kræver det nuværende password (401 hvis det er forkert).
 Et nyt password logger spilleren ud alle andre steder. Det token, der sendes med i `Authorization`, bliver ved med at virke.
-Når en spiller skifter navn, opdateres navnet også i eksisterende kampe.
+Kampe gemmer spillernes id, så et nyt navn også vises i gamle kampe. Er spilleren slettet, vises "Slettet spiller".
 Når Pi 1 sender `RESULT` med en vinder, får vinderen en sejr, den anden et nederlag, og begge får deres træffere lagt til (træffere = det HP modstanderen mistede). En kamp tælles kun med én gang.
 
 ## Konfiguration

@@ -36,7 +36,7 @@ namespace RCLasertag_api.MockData
             PasswordHash = PasswordHash,
             TruckName = truck,
             Avatar = Player.AvailableAvatars[id % Player.AvailableAvatars.Length],
-            CreatedAt = new DateTime(2026, 9, 1).AddDays(id * 5),
+            CreatedAt = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(id * 5),
             Wins = wins,
             Losses = losses,
             HitsLanded = hits,

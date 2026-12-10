@@ -36,8 +36,8 @@ namespace RCLasertag_api.Controllers
 
             var match = _matches.Add(new Match
             {
-                Player1Username = inviter.Username,
-                Player2Username = opponent.Username
+                Player1Id = inviter.Id,
+                Player2Id = opponent.Id
             });
 
             return CreatedAtAction(nameof(GetById), new { id = match.Id }, ToDto(match));
@@ -68,9 +68,8 @@ namespace RCLasertag_api.Controllers
         [HttpPost("active/state")]
         public ActionResult<MatchDto> ReportState([FromBody] GameStateDto dto)
         {
-            var match = _matches.UpdateActive(
-                m => m.ApplyGameState(dto.Round, dto.Phase, dto.Hp1, dto.Hp2, dto.Winner, dto.MaxHp),
-                out var changed);
+            var (match, changed) = _matches.UpdateActive(
+                m => m.ApplyGameState(dto.Round, dto.Phase, dto.Hp1, dto.Hp2, dto.Winner, dto.MaxHp));
 
             if (match == null) return NotFound("Der er ingen aktiv kamp");
 
@@ -84,11 +83,11 @@ namespace RCLasertag_api.Controllers
         {
             if (match.WinnerSlot is not (1 or 2)) return;
 
-            _players.RecordMatchResult(match.Player1Username, match.WinnerSlot == 1, match.Player1Hits);
-            _players.RecordMatchResult(match.Player2Username, match.WinnerSlot == 2, match.Player2Hits);
+            _players.RecordMatchResult(match.Player1Id, match.WinnerSlot == 1, match.Player1Hits);
+            _players.RecordMatchResult(match.Player2Id, match.WinnerSlot == 2, match.Player2Hits);
         }
 
         private MatchDto ToDto(Match match) =>
-            MatchDto.FromMatch(match, username => _players.GetByUsername(username)?.TruckName ?? "");
+            MatchDto.FromMatch(match, _players.GetById(match.Player1Id), _players.GetById(match.Player2Id));
     }
 }

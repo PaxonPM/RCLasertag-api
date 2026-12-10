@@ -33,27 +33,12 @@ namespace RCLasertag_api.Repositories
             }
         }
 
-        public Match? UpdateActive(Func<Match, bool> change, out bool changed)
+        public (Match? Match, bool Changed) UpdateActive(Func<Match, bool> change)
         {
             lock (_lock)
             {
                 var match = FindActive();
-                changed = match != null && change(match);
-                return match;
-            }
-        }
-
-        public void RenamePlayer(string oldUsername, string newUsername)
-        {
-            lock (_lock)
-            {
-                foreach (var match in _matches)
-                {
-                    if (match.Player1Username.Equals(oldUsername, StringComparison.OrdinalIgnoreCase))
-                        match.Player1Username = newUsername;
-                    if (match.Player2Username.Equals(oldUsername, StringComparison.OrdinalIgnoreCase))
-                        match.Player2Username = newUsername;
-                }
+                return (match, match != null && change(match));
             }
         }
 

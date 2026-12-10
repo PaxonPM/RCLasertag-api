@@ -58,6 +58,25 @@ namespace test
         }
 
         [Fact]
+        public async Task US25_RemovedPlayersMatch_IsNotGivenToNewPlayerWithSameName()
+        {
+            var id = (await CreateMatch()).GetProperty("id").GetInt32();
+            await PiSends("COUNTDOWN", 10, 10);
+
+            await LogInAs("RubberDuck");
+            await Client.DeleteAsync("/api/players/dustqueen");
+            await Client.PostAsJsonAsync("/api/players",
+                new { username = "dustqueen", email = "ny@test.dk", password = "hemmelig1", truckName = "Dust Devil" });
+            await PiSends("RESULT", 0, 3, winner: 2);
+
+            var newPlayer = await Get("/api/players/dustqueen");
+            Assert.Equal(0, newPlayer.GetProperty("matchesPlayed").GetInt32());
+            var match = await Get($"/api/matches/{id}");
+            Assert.Equal("Slettet spiller", match.GetProperty("player2").GetProperty("username").GetString());
+            Assert.Equal("Slettet spiller", match.GetProperty("winner").GetString());
+        }
+
+        [Fact]
         public async Task US10_Match_StartsWithCountdownWhenPlayersAreReady()
         {
             var match = await CreateMatch();

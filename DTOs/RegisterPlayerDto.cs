@@ -11,6 +11,7 @@ namespace RCLasertag_api.DTOs
 
         [Required(ErrorMessage = "Email er påkrævet")]
         [EmailAddress(ErrorMessage = "Ugyldig email")]
+        [StringLength(254, ErrorMessage = "Email må højst være 254 tegn")]
         public string Email { get; set; } = "";
 
         [Required(ErrorMessage = "Password er påkrævet")]

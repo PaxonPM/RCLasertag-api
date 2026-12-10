@@ -42,6 +42,16 @@ namespace test
         }
 
         [Fact]
+        public async Task US4_Register_SameUsernameAtTheSameTime_OnlyOneSucceeds()
+        {
+            var responses = await Task.WhenAll(Enumerable.Range(1, 8)
+                .Select(i => Register("racer", $"racer{i}@test.dk", "hemmelig1")));
+
+            Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
+            Assert.Equal(7, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        }
+
+        [Fact]
         public async Task US5_Login_ReturnsTokenAndPlayer()
         {
             var session = await ReadJson(await Login("frederik"));

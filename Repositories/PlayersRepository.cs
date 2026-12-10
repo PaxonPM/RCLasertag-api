@@ -1,110 +1,79 @@
-using RCLasertag_api.MockData;
+using Microsoft.EntityFrameworkCore;
+using RCLasertag_api.Data;
 using RCLasertag_api.Models;
 
 namespace RCLasertag_api.Repositories
 {
-    // TODO: database i stedet for mock data
     public class PlayersRepository : IPlayersRepository
     {
-        private readonly List<Player> _players = MockPlayers.Create();
-        private readonly object _lock = new();
-        private int _nextId; // et id genbruges aldrig, heller ikke når en spiller slettes
+        private readonly AppDbContext _db;
 
-        public PlayersRepository()
+        public PlayersRepository(AppDbContext db)
         {
-            _nextId = _players.Max(p => p.Id) + 1;
+            _db = db;
         }
 
-        public IEnumerable<Player> GetAll()
+        // Ældste først
+        public Task<List<Player>> GetAllAsync() =>
+            _db.Players.AsNoTracking().OrderBy(p => p.Id).ToListAsync();
+
+        public Task<Player?> GetByUsernameAsync(string username) =>
+            _db.Players.FirstOrDefaultAsync(p => p.Username == username);
+
+        public Task<SavePlayerResult> AddAsync(Player player)
         {
-            lock (_lock) return _players.ToList();
+            player.CreatedAt = DateTime.UtcNow;
+            _db.Players.Add(player);
+            return SaveIfUniqueAsync(player);
         }
 
-        public Player? GetById(int id)
+        public Task<SavePlayerResult> RenameAsync(Player player, string newUsername)
         {
-            lock (_lock) return _players.FirstOrDefault(p => p.Id == id);
+            player.Username = newUsername;
+            return SaveIfUniqueAsync(player);
         }
 
-        public Player? GetByUsername(string username)
+        public async Task UpdateAsync(Player player)
         {
-            lock (_lock) return FindByUsername(username);
+            _db.Players.Update(player);
+            await _db.SaveChangesAsync();
         }
 
-        public SavePlayerResult Add(Player player)
+        public async Task RemoveAsync(Player player)
         {
-            lock (_lock)
+            // Spillerens kampe skal være hentet, før EF kan tømme deres spillerfelt
+            await _db.Matches.Where(m => m.Player1Id == player.Id || m.Player2Id == player.Id).LoadAsync();
+
+            _db.Players.Remove(player);
+            await _db.SaveChangesAsync(); // databasen sletter selv spillerens logins
+        }
+
+        private async Task<SavePlayerResult> SaveIfUniqueAsync(Player player)
+        {
+            var conflict = await FindConflictAsync(player);
+            if (conflict != SavePlayerResult.Saved) return conflict;
+
+            try
             {
-                if (FindByUsername(player.Username) != null) return SavePlayerResult.UsernameTaken;
-                if (_players.Any(p => p.Email.Equals(player.Email, StringComparison.OrdinalIgnoreCase)))
-                    return SavePlayerResult.EmailTaken;
-
-                player.Id = _nextId++;
-                player.CreatedAt = DateTime.UtcNow;
-                _players.Add(player);
+                await _db.SaveChangesAsync();
                 return SavePlayerResult.Saved;
             }
-        }
-
-        public SavePlayerResult Rename(Player player, string newUsername)
-        {
-            lock (_lock)
+            catch (DbUpdateException)
             {
-                // man må gerne skifte store/små bogstaver i sit eget navn
-                var existing = FindByUsername(newUsername);
-                if (existing != null && existing.Id != player.Id) return SavePlayerResult.UsernameTaken;
-
-                player.Username = newUsername;
-                return SavePlayerResult.Saved;
+                // En anden nåede at tage navnet eller emailen efter tjekket. Databasens unikke index afviste os.
+                conflict = await FindConflictAsync(player);
+                if (conflict == SavePlayerResult.Saved) throw;
+                return conflict;
             }
         }
 
-        public bool SetAvatar(string username, string avatar)
+        private async Task<SavePlayerResult> FindConflictAsync(Player player)
         {
-            lock (_lock)
-            {
-                var player = FindByUsername(username);
-                if (player == null) return false;
-
-                player.Avatar = avatar;
-                return true;
-            }
+            if (await _db.Players.AnyAsync(p => p.Id != player.Id && p.Username == player.Username))
+                return SavePlayerResult.UsernameTaken;
+            if (await _db.Players.AnyAsync(p => p.Id != player.Id && p.Email == player.Email))
+                return SavePlayerResult.EmailTaken;
+            return SavePlayerResult.Saved;
         }
-
-        public bool Remove(string username)
-        {
-            lock (_lock)
-                return _players.RemoveAll(p =>
-                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase)) > 0;
-        }
-
-        public bool RecordMatchResult(int playerId, bool won, int hitsLanded)
-        {
-            lock (_lock)
-            {
-                var player = _players.FirstOrDefault(p => p.Id == playerId);
-                if (player == null) return false;
-
-                if (won) player.Wins++;
-                else player.Losses++;
-                player.HitsLanded += Math.Max(0, hitsLanded);
-                return true;
-            }
-        }
-
-        public Player? Update(Player player)
-        {
-            lock (_lock)
-            {
-                var index = _players.FindIndex(p => p.Id == player.Id);
-                if (index == -1) return null;
-
-                _players[index] = player;
-                return player;
-            }
-        }
-
-        // Skal kaldes med _lock holdt
-        private Player? FindByUsername(string username) =>
-            _players.FirstOrDefault(p => p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
     }
 }

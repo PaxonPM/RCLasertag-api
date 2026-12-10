@@ -1,8 +1,8 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
-using RCLasertag_api.Repositories;
-using RCLasertag_api.Services;
+using RCLasertag_api.Data;
 
 namespace test
 {
@@ -24,7 +24,8 @@ namespace test
             await Client.PostAsJsonAsync("/api/players",
                 new { username = "Magictouch", email = "magic@test.dk", password = "hemmelig1", truckName = "Iron Hammer" });
 
-            var player = Factory.Services.GetRequiredService<IPlayersRepository>().GetByUsername("Magictouch")!;
+            using var scope = Factory.Services.CreateScope();
+            var player = scope.ServiceProvider.GetRequiredService<AppDbContext>().Players.Single(p => p.Username == "Magictouch");
             Assert.NotEmpty(player.PasswordHash);
             Assert.DoesNotContain("hemmelig1", player.PasswordHash);
         }
@@ -36,17 +37,22 @@ namespace test
         }
 
         [Fact]
-        public void Login_ExpiresAfterSevenDays()
+        public async Task Login_ExpiresAfterSevenDays()
         {
             var time = new FakeTime();
-            var sessions = new SessionStore(time);
-            var token = sessions.Create("frederik");
+            using var api = StartApi(time);
+            var client = api.CreateClient();
+            var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "frederik", password = Password });
+            var token = (await ReadJson(login)).GetProperty("token").GetString();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             time.Now = time.Now.AddDays(7).AddMinutes(-1);
-            Assert.Equal("frederik", sessions.GetUsername(token));
+            var lastMinute = await client.PutAsJsonAsync("/api/players/frederik/avatar", new { avatar = "skull" });
+            Assert.Equal(HttpStatusCode.OK, lastMinute.StatusCode);
 
             time.Now = time.Now.AddMinutes(1);
-            Assert.Null(sessions.GetUsername(token));
+            var expired = await client.PutAsJsonAsync("/api/players/frederik/avatar", new { avatar = "crown" });
+            Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
         }
 
         // Browseren spørger først om lov (preflight), når frontenden sender DELETE med et token

@@ -58,6 +58,22 @@ namespace test
         }
 
         [Fact]
+        public async Task US8_Result_IsStillThereAfterRestart()
+        {
+            var id = (await CreateMatch()).GetProperty("id").GetInt32();
+            await PiSends("COUNTDOWN", 10, 10);
+            await PiSends("RESULT", 7, 0, winner: 1);
+
+            using var restartedApi = StartApi();
+            var client = restartedApi.CreateClient();
+
+            var match = await client.GetFromJsonAsync<JsonElement>($"/api/matches/{id}");
+            Assert.Equal("frederik", match.GetProperty("winner").GetString());
+            var winner = await client.GetFromJsonAsync<JsonElement>("/api/players/frederik");
+            Assert.Equal(15, winner.GetProperty("wins").GetInt32());
+        }
+
+        [Fact]
         public async Task US25_RemovedPlayersMatch_IsNotGivenToNewPlayerWithSameName()
         {
             var id = (await CreateMatch()).GetProperty("id").GetInt32();

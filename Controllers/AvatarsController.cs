@@ -24,7 +24,7 @@ namespace RCLasertag_api.Controllers
         // PUT api/players/frederik/avatar
         [Authorize]
         [HttpPut("players/{username}/avatar")]
-        public ActionResult<PlayerProfileDto> SetAvatar(string username, [FromBody] SetAvatarDto dto)
+        public async Task<ActionResult<PlayerProfileDto>> SetAvatar(string username, [FromBody] SetAvatarDto dto)
         {
             if (!string.Equals(User.Identity?.Name, username, StringComparison.OrdinalIgnoreCase))
                 return StatusCode(StatusCodes.Status403Forbidden, "Du kan kun ændre dit eget ikon");
@@ -32,10 +32,13 @@ namespace RCLasertag_api.Controllers
             if (!Player.AvailableAvatars.Contains(dto.Avatar))
                 return BadRequest("Ukendt ikon");
 
-            if (!_repo.SetAvatar(username, dto.Avatar))
-                return NotFound();
+            var player = await _repo.GetByUsernameAsync(username);
+            if (player == null) return NotFound();
 
-            return Ok(PlayerProfileDto.FromPlayer(_repo.GetByUsername(username)!));
+            player.Avatar = dto.Avatar;
+            await _repo.UpdateAsync(player);
+
+            return Ok(PlayerProfileDto.FromPlayer(player));
         }
     }
 }

@@ -16,9 +16,11 @@ namespace RCLasertag_api.Controllers
         }
 
         [HttpGet]
-        public ActionResult<IEnumerable<PlayerProfileDto>> GetLeaderboard()
+        public async Task<ActionResult<IEnumerable<PlayerProfileDto>>> GetLeaderboard()
         {
-            return Ok(_repo.GetAll()
+            var players = await _repo.GetAllAsync();
+
+            return Ok(players
                 .OrderByDescending(player => player.Wins)
                 .ThenBy(player => player.Losses)
                 .ThenBy(player => player.Username)

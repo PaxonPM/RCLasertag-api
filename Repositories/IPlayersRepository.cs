@@ -11,17 +11,11 @@ namespace RCLasertag_api.Repositories
 
     public interface IPlayersRepository
     {
-        IEnumerable<Player> GetAll();
-        Player? GetById(int id);
-        Player? GetByUsername(string username);
-
-        // Tjekker og gemmer i ét trin, så to ikke kan få samme brugernavn eller email
-        SavePlayerResult Add(Player player);
-        SavePlayerResult Rename(Player player, string newUsername);
-
-        bool SetAvatar(string username, string avatar);
-        Player? Update(Player player);
-        bool Remove(string username);
-        bool RecordMatchResult(int playerId, bool won, int hitsLanded);
+        Task<List<Player>> GetAllAsync();
+        Task<Player?> GetByUsernameAsync(string username);
+        Task<SavePlayerResult> AddAsync(Player player);
+        Task<SavePlayerResult> RenameAsync(Player player, string newUsername);
+        Task UpdateAsync(Player player);
+        Task RemoveAsync(Player player);
     }
 }

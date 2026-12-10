@@ -1,48 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using RCLasertag_api.Data;
 using RCLasertag_api.Models;
 
 namespace RCLasertag_api.Repositories
 {
     public class MatchesRepository : IMatchesRepository
     {
-        private readonly List<Match> _matches = [];
-        private readonly object _lock = new();
-        private int _nextId = 1;
+        private readonly AppDbContext _db;
 
-        public Match? GetById(int id)
+        public MatchesRepository(AppDbContext db)
         {
-            lock (_lock) return _matches.FirstOrDefault(m => m.Id == id);
+            _db = db;
         }
 
-        public Match? GetActive()
+        private IQueryable<Match> MatchesWithPlayers => _db.Matches.Include(m => m.Player1).Include(m => m.Player2);
+
+        public Task<Match?> GetByIdAsync(int id) =>
+            MatchesWithPlayers.FirstOrDefaultAsync(m => m.Id == id);
+
+        public Task<Match?> GetActiveAsync() =>
+            MatchesWithPlayers
+                .Where(m => m.Status != MatchStatus.Finished && m.Status != MatchStatus.Cancelled)
+                .OrderByDescending(m => m.Id)
+                .FirstOrDefaultAsync();
+
+        public async Task AddAsync(Match match)
         {
-            lock (_lock) return FindActive();
+            // kun én aktiv kamp ad gangen
+            await _db.Matches
+                .Where(m => m.Status != MatchStatus.Finished && m.Status != MatchStatus.Cancelled)
+                .ExecuteUpdateAsync(update => update.SetProperty(m => m.Status, MatchStatus.Cancelled));
+
+            match.CreatedAt = DateTime.UtcNow;
+            _db.Matches.Add(match);
+            await _db.SaveChangesAsync();
         }
 
-        public Match Add(Match match)
+        // Kampen og spillernes statistik gemmes samlet: enten det hele eller intet
+        public async Task<Match?> UpdateActiveAsync(Action<Match> change)
         {
-            lock (_lock)
+            var match = await GetActiveAsync();
+            if (match == null) return null;
+
+            change(match);
+            try
             {
-                // kun én aktiv kamp ad gangen
-                foreach (var old in _matches.Where(m => m.IsActive))
-                    old.Status = MatchStatus.Cancelled;
-
-                match.Id = _nextId++;
-                match.CreatedAt = DateTime.UtcNow;
-                _matches.Add(match);
+                await _db.SaveChangesAsync();
                 return match;
             }
-        }
-
-        public (Match? Match, bool Changed) UpdateActive(Func<Match, bool> change)
-        {
-            lock (_lock)
+            catch (DbUpdateConcurrencyException)
             {
-                var match = FindActive();
-                return (match, match != null && change(match));
+                // Et andet kald ændrede kampen imens. Det gælder, og vores ændring kasseres.
+                _db.ChangeTracker.Clear();
+                return await GetByIdAsync(match.Id);
             }
         }
-
-        private Match? FindActive() =>
-            _matches.Where(m => m.IsActive).OrderByDescending(m => m.Id).FirstOrDefault();
     }
 }

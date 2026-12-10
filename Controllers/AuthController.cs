@@ -23,15 +23,15 @@ namespace RCLasertag_api.Controllers
 
         // POST api/auth/login
         [HttpPost("login")]
-        public ActionResult<LoginResponseDto> Login([FromBody] LoginDto dto)
+        public async Task<ActionResult<LoginResponseDto>> Login([FromBody] LoginDto dto)
         {
-            var player = _repo.GetByUsername(dto.Username);
+            var player = await _repo.GetByUsernameAsync(dto.Username);
             if (player == null || !PasswordHelper.Verify(player.PasswordHash, dto.Password))
                 return Unauthorized(WrongCredentialsMessage);
 
             return Ok(new LoginResponseDto
             {
-                Token = _sessions.Create(player.Username),
+                Token = await _sessions.CreateAsync(player),
                 Username = player.Username,
                 Email = player.Email,
                 IsAdmin = player.IsAdmin
@@ -40,10 +40,10 @@ namespace RCLasertag_api.Controllers
 
         // POST api/auth/logout
         [HttpPost("logout")]
-        public IActionResult Logout([FromHeader(Name = "Authorization")] string? authorization)
+        public async Task<IActionResult> Logout([FromHeader(Name = "Authorization")] string? authorization)
         {
             var token = BearerToken.Parse(authorization);
-            if (token != null) _sessions.Remove(token);
+            if (token != null) await _sessions.RemoveAsync(token);
 
             return NoContent();
         }

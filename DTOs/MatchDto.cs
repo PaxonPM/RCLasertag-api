@@ -12,16 +12,15 @@ namespace RCLasertag_api.DTOs
         public string? Winner { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        // En spiller er null, hvis den er slettet efter kampen
-        public static MatchDto FromMatch(Match m, Player? player1, Player? player2)
+        public static MatchDto FromMatch(Match m)
         {
             var dto = new MatchDto
             {
                 Id = m.Id,
                 Status = m.Status.ToString(),
                 MaxHp = m.MaxHp,
-                Player1 = MatchPlayerDto.FromPlayer(player1, m.Player1Hp),
-                Player2 = MatchPlayerDto.FromPlayer(player2, m.Player2Hp),
+                Player1 = MatchPlayerDto.FromPlayer(m.Player1, m.Player1Hp),
+                Player2 = MatchPlayerDto.FromPlayer(m.Player2, m.Player2Hp),
                 CreatedAt = m.CreatedAt
             };
             dto.Winner = m.WinnerSlot switch

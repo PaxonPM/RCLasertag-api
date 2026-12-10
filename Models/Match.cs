@@ -16,8 +16,11 @@ namespace RCLasertag_api.Models
         public const int DefaultMaxHp = 10;
 
         public int Id { get; set; }
-        public int Player1Id { get; set; }
-        public int Player2Id { get; set; }
+        // Tomme, hvis spilleren er slettet efter kampen
+        public int? Player1Id { get; set; }
+        public Player? Player1 { get; set; }
+        public int? Player2Id { get; set; }
+        public Player? Player2 { get; set; }
 
         public int MaxHp { get; set; } = DefaultMaxHp;
         public int Player1Hp { get; set; } = DefaultMaxHp;
@@ -72,6 +75,11 @@ namespace RCLasertag_api.Models
                     Status = MatchStatus.Finished;
                     WinnerSlot = winner is 1 or 2 ? winner : null;
                     FinishedAt = DateTime.UtcNow;
+                    if (WinnerSlot != null)
+                    {
+                        Player1?.RecordMatch(won: WinnerSlot == 1, Player1Hits);
+                        Player2?.RecordMatch(won: WinnerSlot == 2, Player2Hits);
+                    }
                     break;
             }
 

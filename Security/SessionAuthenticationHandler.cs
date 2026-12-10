@@ -23,15 +23,15 @@ namespace RCLasertag_api.Security
             _sessions = sessions;
         }
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var token = BearerToken.Parse(Request.Headers.Authorization);
-            var username = token == null ? null : _sessions.GetUsername(token);
-            if (username == null) return Task.FromResult(AuthenticateResult.NoResult());
+            var username = token == null ? null : await _sessions.GetUsernameAsync(token);
+            if (username == null) return AuthenticateResult.NoResult();
 
             var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, username)], SchemeName);
             var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
-            return Task.FromResult(AuthenticateResult.Success(ticket));
+            return AuthenticateResult.Success(ticket);
         }
 
         protected override Task HandleChallengeAsync(AuthenticationProperties properties)

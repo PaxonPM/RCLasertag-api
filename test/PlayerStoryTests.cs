@@ -69,6 +69,19 @@ namespace test
         }
 
         [Fact]
+        public async Task US5_Login_StillWorksAfterRestart()
+        {
+            await LogInAs("frederik");
+
+            using var restartedApi = StartApi();
+            var client = restartedApi.CreateClient();
+            client.DefaultRequestHeaders.Authorization = Client.DefaultRequestHeaders.Authorization;
+            var response = await client.PutAsJsonAsync("/api/players/frederik/avatar", new { avatar = "skull" });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [Fact]
         public async Task US6_Logout_MakesTokenInvalid()
         {
             await LogInAs("frederik");

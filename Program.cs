@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
+using RCLasertag_api.Data;
+using RCLasertag_api.MockData;
 using RCLasertag_api.Repositories;
 using RCLasertag_api.Security;
 using RCLasertag_api.Services;
@@ -11,11 +14,13 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<OpenApiLogin>());
 
-// Singleton, så mock-listen overlever mellem requests
-builder.Services.AddSingleton<IPlayersRepository, PlayersRepository>();
-builder.Services.AddSingleton<IMatchesRepository, MatchesRepository>();
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Database")));
+
+builder.Services.AddScoped<IPlayersRepository, PlayersRepository>();
+builder.Services.AddScoped<IMatchesRepository, MatchesRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<SessionStore>();
+builder.Services.AddScoped<SessionStore>();
 
 builder.Services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthenticationHandler.SchemeName, null);
@@ -36,6 +41,12 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "RCLasertag API"));
+
+    // Opret eller opdater tabellerne, og tilføj testspillere, hvis der ingen spillere er
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+    MockPlayers.AddIfEmpty(db);
 }
 
 app.UseCors("AllowAll");

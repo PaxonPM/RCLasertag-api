@@ -1,3 +1,4 @@
+using RCLasertag_api.Data;
 using RCLasertag_api.Models;
 using RCLasertag_api.Security;
 
@@ -10,8 +11,15 @@ namespace RCLasertag_api.MockData
 
         private static readonly string PasswordHash = PasswordHelper.Hash(Password);
 
-        // Laver en ny liste hver gang, så ændringer ikke deles
-        public static List<Player> Create() =>
+        public static void AddIfEmpty(AppDbContext db)
+        {
+            if (db.Players.Any()) return;
+
+            db.Players.AddRange(Create());
+            db.SaveChanges();
+        }
+
+        private static List<Player> Create() =>
         [
             // RubberDuck er administrator i mock-dataen
             Seed(1,  "RubberDuck",  "Inferno X",   142, 18, 3891, isAdmin: true),
@@ -28,15 +36,14 @@ namespace RCLasertag_api.MockData
             Seed(12, "dustqueen",   "Dust Devil",    8,  9,  131)
         ];
 
-        private static Player Seed(int id, string username, string truck, int wins, int losses, int hits, bool isAdmin = false) => new()
+        private static Player Seed(int number, string username, string truck, int wins, int losses, int hits, bool isAdmin = false) => new()
         {
-            Id = id,
             Username = username,
             Email = $"{username.ToLower()}@torquewars.dk",
             PasswordHash = PasswordHash,
             TruckName = truck,
-            Avatar = Player.AvailableAvatars[id % Player.AvailableAvatars.Length],
-            CreatedAt = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(id * 5),
+            Avatar = Player.AvailableAvatars[number % Player.AvailableAvatars.Length],
+            CreatedAt = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(number * 5),
             Wins = wins,
             Losses = losses,
             HitsLanded = hits,

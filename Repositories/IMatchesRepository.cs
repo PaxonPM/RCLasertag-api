@@ -4,9 +4,9 @@ namespace RCLasertag_api.Repositories
 {
     public interface IMatchesRepository
     {
-        Match? GetById(int id);
-        Match? GetActive();
-        Match Add(Match match);
-        (Match? Match, bool Changed) UpdateActive(Func<Match, bool> change);
+        Task<Match?> GetByIdAsync(int id);
+        Task<Match?> GetActiveAsync();
+        Task AddAsync(Match match);
+        Task<Match?> UpdateActiveAsync(Action<Match> change);
     }
 }

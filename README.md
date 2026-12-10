@@ -6,6 +6,26 @@ dotnet run --launch-profile http --urls http://0.0.0.0:5187
 ```
 `0.0.0.0` gør at Raspberry Pi'erne kan nå API'en på PC'ens IP-adresse.
 
+## Database
+Entity Framework Core med SQL Server. Under udvikling bruges LocalDB (følger med Visual Studio).
+Når API'en starter under udvikling, opretter den selv databasen `RCLasertag` og tilføjer 12 testspillere.
+
+| Tabel | Indhold |
+|---|---|
+| `Players` | Spillere med statistik. Brugernavn og email er unikke |
+| `Matches` | Kampe. `Player1Id` og `Player2Id` peger på spillerne og er tomme, hvis spilleren er slettet |
+| `Sessions` | Logins. Tokenet gemmes kun som hash |
+
+Første gang skal værktøjet hentes med `dotnet tool restore`.
+```
+dotnet ef migrations add <Navn>     # efter en ændring i Models/ eller Data/AppDbContext.cs
+dotnet ef database drop             # slet databasen og start forfra
+```
+Bruger du en anden SQL Server, så sæt forbindelsen som user secret:
+`dotnet user-secrets set "ConnectionStrings:Database" "<forbindelse>"`
+
+Testene bruger SQLite i hukommelsen og kræver ikke SQL Server.
+
 ## Swagger
 Under udvikling kan alle endpoints ses og prøves på http://localhost:5187/swagger.
 Log ind med `POST /api/auth/login`, tryk på **Authorize**, og indsæt `token` fra svaret.
@@ -40,7 +60,7 @@ Nye endpoints, der kræver login, skal bare have `[Authorize]`. `User.Identity.N
 
 Spiller 1 (den der inviterer) = Pi 1 = venstre side. Spiller 2 = Pi 2 = højre side.
 Der kan kun være én aktiv kamp ad gangen; en ny kamp annullerer den gamle.
-Kampe og spillere ligger i hukommelsen og forsvinder ved genstart.
+Kampe, spillere og logins gemmes i databasen.
 
 Passwords gemmes kun som hash (`Security/PasswordHelper.cs`). Alle mock-spillere (`MockData/MockPlayers.cs`) har passwordet `torque123`.
 Mock-administratoren er `RubberDuck` (password `torque123`). Login-svaret indeholder `isAdmin`. En fjernet spiller forsvinder fra leaderboardet, kan ikke logge ind, og alle spillerens logins bliver ugyldige.

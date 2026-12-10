@@ -24,8 +24,6 @@ namespace RCLasertag_api.Controllers
         [HttpPost("login")]
         public ActionResult<LoginResponseDto> Login([FromBody] LoginDto dto)
         {
-            // Samme besked uanset om brugernavn eller password er forkert,
-            // så man ikke kan bruge login til at finde ud af hvilke brugere der findes
             if (!_repo.VerifyPassword(dto.Username, dto.Password))
                 return Unauthorized(WrongCredentialsMessage);
 
@@ -40,8 +38,7 @@ namespace RCLasertag_api.Controllers
             });
         }
 
-        // POST api/auth/logout  (header: Authorization: Bearer <token>)
-        // Svarer altid 204, så log ud aldrig fejler for brugeren
+        // POST api/auth/logout
         [HttpPost("logout")]
         public IActionResult Logout([FromHeader(Name = "Authorization")] string? authorization)
         {

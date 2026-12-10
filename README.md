@@ -7,7 +7,7 @@ dotnet run --launch-profile http --urls http://0.0.0.0:5187
 `0.0.0.0` gør at Raspberry Pi'erne kan nå API'en på PC'ens IP-adresse.
 
 ## Endpoints
-Endpoints markeret med 🔒 kræver headeren `Authorization: Bearer <token>` fra login.
+Skift af ikon, sletning af brugere (kun administrator) og logout kræver headeren `Authorization: Bearer <token>` fra login.
 
 ### Spillere og login
 | Metode | URL | Bruges af |
@@ -16,10 +16,10 @@ Endpoints markeret med 🔒 kræver headeren `Authorization: Bearer <token>` fra
 | POST | `/api/players` `{ username, email, password, truckName, avatar? }` | Frontend (registrering) |
 | PUT | `/api/players/{brugernavn}/username` `{ newUsername, currentPassword }` | Frontend (profil) |
 | PUT | `/api/players/{brugernavn}/password` `{ currentPassword, newPassword }` | Frontend (profil) |
-| PUT 🔒 | `/api/players/{brugernavn}/avatar` `{ avatar }` | Frontend (skift profilikon, kun eget) |
-| DELETE 🔒 | `/api/players/{brugernavn}` | Frontend (administrator fjerner en bruger: 204, 401 uden login, 403 hvis ikke admin, 404 ukendt, 400 hvis målet er admin) |
+| PUT | `/api/players/{brugernavn}/avatar` `{ avatar }` | Frontend (skift profilikon, kun eget) |
+| DELETE | `/api/players/{brugernavn}` | Frontend (administrator fjerner en bruger: 204, 401 uden login, 403 hvis ikke admin, 404 ukendt, 400 hvis målet er admin) |
 | POST | `/api/auth/login` `{ username, password }` | Frontend (log ind, giver et token) |
-| POST 🔒 | `/api/auth/logout` | Frontend (log ud) |
+| POST | `/api/auth/logout` | Frontend (log ud) |
 | GET | `/api/avatars` | Frontend (de ikoner man kan vælge) |
 | GET | `/api/trucks` | Frontend |
 | GET | `/api/leaderboard` | Frontend (rangliste, sorteret efter sejre) |

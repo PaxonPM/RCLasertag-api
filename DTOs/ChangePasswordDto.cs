@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RCLasertag_api.DTOs
 {
-    // PUT api/players/{username}/password
     public class ChangePasswordDto
     {
         [Required(ErrorMessage = "Indtast dit nuværende password")]

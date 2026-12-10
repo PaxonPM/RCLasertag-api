@@ -34,7 +34,6 @@ namespace RCLasertag_api.Controllers
             if (inviter.Id == opponent.Id)
                 return BadRequest("Du kan ikke spille mod dig selv");
 
-            // Brug brugernavnene som de står i mock-dataen (rigtig stavemåde)
             var match = _matches.Add(new Match
             {
                 Player1Username = inviter.Username,
@@ -65,7 +64,7 @@ namespace RCLasertag_api.Controllers
         }
 
         // POST api/matches/active/state
-        // Kaldes af Pi 1, hver gang HP eller fase ændrer sig.
+        // Kaldes af Pi 1
         [HttpPost("active/state")]
         public ActionResult<MatchDto> ReportState([FromBody] GameStateDto dto)
         {
@@ -75,16 +74,12 @@ namespace RCLasertag_api.Controllers
 
             if (match == null) return NotFound("Der er ingen aktiv kamp");
 
-            // Kampen er ikke aktiv mere når den er færdig, så den bliver kun
-            // fundet (og talt med i statistikken) én gang - også hvis Pi'en
-            // sender RESULT igen.
             if (changed && match.Status == MatchStatus.Finished)
                 RecordStats(match);
 
             return Ok(ToDto(match));
         }
 
-        // Uden en vinder (fx afbrudt kamp) tæller kampen ikke med i statistikken.
         private void RecordStats(Match match)
         {
             if (match.WinnerSlot is not (1 or 2)) return;

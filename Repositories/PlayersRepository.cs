@@ -3,16 +3,12 @@ using RCLasertag_api.Models;
 
 namespace RCLasertag_api.Repositories
 {
-    // Mock data i hukommelsen. Nye spillere forsvinder når API'en genstartes.
-    // Skift til en database-implementering af IPlayersRepository senere.
+    // TODO: database i stedet for mock data
     public class PlayersRepository : IPlayersRepository
     {
-        // Alle seed-spillere kan logge ind med dette password
         public const string SeedPassword = "torque123";
 
         private static readonly PasswordHasher<Player> Hasher = new();
-
-        // Hashing er bevidst langsomt, så seed-hashet beregnes kun én gang
         private static readonly string SeedPasswordHash = Hasher.HashPassword(new Player(), SeedPassword);
 
         private readonly List<Player> _players =

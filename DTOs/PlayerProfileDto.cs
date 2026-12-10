@@ -2,8 +2,7 @@ using RCLasertag_api.Models;
 
 namespace RCLasertag_api.DTOs
 {
-    // Det offentlige profil-view. Email er bevidst udeladt,
-    // da alle kan slå en profil op via URL'en.
+    // ingen email her, profiler er offentlige
     public class PlayerProfileDto
     {
         public string Username { get; set; } = "";

@@ -42,6 +42,7 @@ namespace test
         {
             var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
                 .UseEnvironment("Testing")
+                .UseSetting("FrontendUrl", "http://localhost:8080")
                 .ConfigureTestServices(services =>
                 {
                     services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();

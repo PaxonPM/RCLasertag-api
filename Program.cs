@@ -15,7 +15,10 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<OpenApiLogin>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Database")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("Database"),
+        // Den gratis database på Azure holder pause, når ingen bruger den. Prøv igen, mens den vågner.
+        sqlServer => sqlServer.EnableRetryOnFailure()));
 
 builder.Services.AddScoped<IPlayersRepository, PlayersRepository>();
 builder.Services.AddScoped<IMatchesRepository, MatchesRepository>();
@@ -28,11 +31,16 @@ builder.Services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
 builder.Services.AddHttpClient<IJokeService, JokeService>(client =>
     client.Timeout = TimeSpan.FromSeconds(5));
 
-builder.Services.AddCors(options =>
+// Kun vores egen frontend må kalde API'en fra en browser. Under udvikling må alle.
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 {
-    options.AddPolicy("AllowAll", policy =>
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
-});
+    policy.AllowAnyHeader().AllowAnyMethod();
+
+    if (builder.Environment.IsDevelopment())
+        policy.AllowAnyOrigin();
+    else
+        policy.WithOrigins((builder.Configuration["FrontendUrl"] ?? "").TrimEnd('/'));
+}));
 
 var app = builder.Build();
 
@@ -49,7 +57,7 @@ if (app.Environment.IsDevelopment())
     MockPlayers.AddIfEmpty(db);
 }
 
-app.UseCors("AllowAll");
+app.UseCors();
 
 app.UseHttpsRedirection();
 

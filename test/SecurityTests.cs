@@ -56,16 +56,23 @@ namespace test
         }
 
         // Browseren spørger først om lov (preflight), når frontenden sender DELETE med et token
-        [Fact]
-        public async Task Cors_AllowsTheFrontendToSendToken()
+        private Task<HttpResponseMessage> Preflight(string origin)
         {
-            using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/players/dustqueen");
-            preflight.Headers.Add("Origin", "http://localhost:8080");
+            var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/players/dustqueen");
+            preflight.Headers.Add("Origin", origin);
             preflight.Headers.Add("Access-Control-Request-Method", "DELETE");
             preflight.Headers.Add("Access-Control-Request-Headers", "authorization");
 
-            var response = await Client.SendAsync(preflight);
+            return Client.SendAsync(preflight);
+        }
 
+        [Fact]
+        public async Task Cors_AllowsOnlyTheFrontend()
+        {
+            var otherSite = await Preflight("https://en-anden-side.dk");
+            Assert.False(otherSite.Headers.Contains("Access-Control-Allow-Origin"));
+
+            var response = await Preflight("http://localhost:8080");
             Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"));
             Assert.Contains("DELETE", response.Headers.GetValues("Access-Control-Allow-Methods").Single());
             Assert.Contains("authorization", response.Headers.GetValues("Access-Control-Allow-Headers").Single());

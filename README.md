@@ -30,9 +30,7 @@ Skift af ikon, sletning af brugere (kun administrator) og logout kræver headere
 |---|---|---|
 | POST | `/api/matches` `{ inviterUsername, opponentUsername }` | Frontend (opret kamp) |
 | GET | `/api/matches/{id}` | Frontend (live kamp) |
-| GET | `/api/matches/active` | - |
-| GET | `/api/matches/{id}/ready` | Frontend (hvem er klar) |
-| POST | `/api/matches/{id}/ready/{1\|2}` | Frontend (spiller 1 eller 2 trykker klar) |
+| GET | `/api/matches/active` | Pi 1 (finder den aktive kamp) |
 | POST | `/api/matches/active/state` `{ round, phase, hp1, hp2, winner, maxHp }` | Pi 1 |
 
 Spiller 1 (den der inviterer) = Pi 1 = venstre side. Spiller 2 = Pi 2 = højre side.

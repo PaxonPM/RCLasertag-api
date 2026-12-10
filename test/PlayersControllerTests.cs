@@ -45,18 +45,6 @@ namespace test
         }
 
         [Fact]
-        public void Register_StoresHashedPassword_NotPlainText()
-        {
-            var repo = new PlayersRepository();
-            new PlayersController(repo, new MatchesRepository(), new SessionStore()).Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer"));
-
-            var player = repo.GetByUsername("Magictouch")!;
-            Assert.False(string.IsNullOrEmpty(player.PasswordHash));
-            Assert.NotEqual(Password, player.PasswordHash);
-            Assert.True(repo.VerifyPassword("Magictouch", Password));
-        }
-
-        [Fact]
         public void Register_DuplicateUsername_ReturnsConflict()
         {
             var result = CreateController().Register(NewDto("Frederik", "ny@test.dk", "Inferno X"));

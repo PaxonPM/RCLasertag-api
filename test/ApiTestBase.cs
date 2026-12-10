@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using RCLasertag_api.Repositories;
+using RCLasertag_api.MockData;
 
 namespace test
 {
@@ -10,7 +10,7 @@ namespace test
     // xUnit laver en ny instans pr. test, så hver test får sin egen API med friske data.
     public abstract class ApiTestBase : IDisposable
     {
-        protected const string Password = PlayersRepository.SeedPassword;
+        protected const string Password = MockPlayers.Password;
 
         protected readonly WebApplicationFactory<Program> Factory = new();
         protected readonly HttpClient Client;

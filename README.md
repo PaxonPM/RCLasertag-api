@@ -38,7 +38,7 @@ Spiller 1 (den der inviterer) = Pi 1 = venstre side. Spiller 2 = Pi 2 = højre s
 Der kan kun være én aktiv kamp ad gangen; en ny kamp annullerer den gamle.
 Kampe og spillere ligger i hukommelsen og forsvinder ved genstart.
 
-Passwords gemmes kun som hash (`Security/PasswordHelper.cs`). Alle mock-spillere har passwordet `torque123`.
+Passwords gemmes kun som hash (`Security/PasswordHelper.cs`). Alle mock-spillere (`MockData/MockPlayers.cs`) har passwordet `torque123`.
 Mock-administratoren er `RubberDuck` (password `torque123`). Login-svaret indeholder `isAdmin`. En fjernet spiller forsvinder fra leaderboardet, kan ikke logge ind, og alle spillerens logins bliver ugyldige.
 Ændring af brugernavn/password kræver det nuværende password (401 hvis det er forkert).
 Et nyt password logger spilleren ud alle andre steder. Det token, der sendes med i `Authorization`, bliver ved med at virke.

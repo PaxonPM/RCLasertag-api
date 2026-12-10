@@ -12,6 +12,7 @@ namespace RCLasertag_api.Repositories
         bool VerifyPassword(string username, string password);
         bool SetAvatar(string username, string avatar);
         Player? Update(Player player);
+        bool Remove(string username);
         bool RecordMatchResult(string username, bool won, int hitsLanded);
     }
 }

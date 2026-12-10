@@ -12,6 +12,12 @@ namespace test
         }
 
         [Fact]
+        public void NewPlayer_IsNotAdmin()
+        {
+            Assert.False(new Player().IsAdmin);
+        }
+
+        [Fact]
         public void WinRate_IsCalculatedFromWinsAndLosses()
         {
             var player = new Player { Wins = 3, Losses = 1 };

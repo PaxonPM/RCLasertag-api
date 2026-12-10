@@ -46,7 +46,7 @@ namespace RCLasertag_api.Repositories
             HitsLanded = hits,
             IsAdmin = isAdmin
         };
-    };
+    
 
         private readonly object _lock = new();
 

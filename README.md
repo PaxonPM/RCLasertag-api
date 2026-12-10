@@ -6,6 +6,10 @@ dotnet run --launch-profile http --urls http://0.0.0.0:5187
 ```
 `0.0.0.0` gør at Raspberry Pi'erne kan nå API'en på PC'ens IP-adresse.
 
+## Swagger
+Under udvikling kan alle endpoints ses og prøves på http://localhost:5187/swagger.
+Log ind med `POST /api/auth/login`, tryk på **Authorize**, og indsæt `token` fra svaret.
+
 ## Endpoints
 Skift af ikon, sletning af brugere (kun administrator) og logout kræver headeren `Authorization: Bearer <token>` fra login. Et login udløber efter 7 dage.
 Nye endpoints, der kræver login, skal bare have `[Authorize]`. `User.Identity.Name` er så brugernavnet.

@@ -104,8 +104,6 @@ Accept: application/json
 
 ###
 
-###
-
 # Kun administratorer (RubberDuck, password torque123) kan fjerne brugere.
 # Indsæt administratorens token fra login-svaret.
 DELETE {{RCLasertag_api_HostAddress}}/api/players/dustqueen

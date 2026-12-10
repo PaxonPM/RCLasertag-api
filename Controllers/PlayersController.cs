@@ -40,7 +40,6 @@ namespace RCLasertag_api.Controllers
         }
 
         // POST api/players
-        // [ApiController] returnerer automatisk 400 hvis DataAnnotations i DTO'en fejler
         [HttpPost]
         public ActionResult<PlayerProfileDto> Register([FromBody] RegisterPlayerDto dto)
         {
@@ -119,7 +118,7 @@ namespace RCLasertag_api.Controllers
             if (Player.ReservedUsernames.Contains(dto.NewUsername, StringComparer.OrdinalIgnoreCase))
                 return BadRequest("Det brugernavn er reserveret");
 
-            // Det er ok at "tage" sit eget navn, fx frederik -> Frederik (kun store/små bogstaver ændres)
+            // man må gerne skifte store/små bogstaver i sit eget navn
             var existing = _repo.GetByUsername(dto.NewUsername);
             if (existing != null && existing.Id != player.Id)
                 return Conflict("Brugernavnet er allerede taget");
@@ -128,10 +127,7 @@ namespace RCLasertag_api.Controllers
             player.Username = dto.NewUsername;
             _repo.Update(player);
 
-            // Kampe peger på spillere via brugernavn, så de skal følge med
             _matches.RenamePlayer(oldUsername, player.Username);
-
-            // ...og det samme gør spillerens logins
             _sessions.RenameUser(oldUsername, player.Username);
 
             return Ok(PlayerProfileDto.FromPlayer(player));

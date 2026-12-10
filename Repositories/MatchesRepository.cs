@@ -2,8 +2,6 @@ using RCLasertag_api.Models;
 
 namespace RCLasertag_api.Repositories
 {
-    // Mock-data i hukommelsen, ligesom PlayersRepository.
-    // Kampe forsvinder når API'en genstartes.
     public class MatchesRepository : IMatchesRepository
     {
         private readonly List<Match> _matches = [];
@@ -24,7 +22,7 @@ namespace RCLasertag_api.Repositories
         {
             lock (_lock)
             {
-                // Der står kun to biler i arenaen, så der kan kun være én aktiv kamp.
+                // kun én aktiv kamp ad gangen
                 foreach (var old in _matches.Where(m => m.IsActive))
                     old.Status = MatchStatus.Cancelled;
 

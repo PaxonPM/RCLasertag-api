@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RCLasertag_api.DTOs
 {
-    // Det klienten sender ved login
     public class LoginDto
     {
         [Required(ErrorMessage = "Brugernavn er påkrævet")]

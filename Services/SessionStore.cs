@@ -2,8 +2,7 @@ using System.Collections.Concurrent;
 
 namespace RCLasertag_api.Services
 {
-    // Aktive logins i hukommelsen: token -> brugernavn.
-    // Forsvinder når API'en genstartes, ligesom spillerne i PlayersRepository.
+    // token -> brugernavn
     public class SessionStore
     {
         private readonly ConcurrentDictionary<string, string> _sessions = new();
@@ -31,8 +30,6 @@ namespace RCLasertag_api.Services
             }
         }
 
-        // Når en spiller skifter navn, skal dens logins følge med -
-        // ellers peger tokenet på det gamle navn, og fx skift af ikon giver 403.
         public void RenameUser(string oldUsername, string newUsername)
         {
             foreach (var (token, username) in _sessions)

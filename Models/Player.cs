@@ -7,14 +7,12 @@ namespace RCLasertag_api.Models
             "Inferno X", "Dust Devil", "Iron Hammer", "Sand Viper"
         ];
 
-        // De ikoner spilleren kan vælge imellem (som profilbilleder på Netflix).
-        // Det er kun id'er - frontenden ved hvordan hvert ikon tegnes.
         public static readonly string[] AvailableAvatars =
         [
             "flame", "bolt", "skull", "crown", "wrench", "target", "tire", "cactus"
         ];
 
-        // Brugernavne der ville kollidere med frontendens sider (fx /register)
+        // giver konflikt med frontendens sider
         public static readonly string[] ReservedUsernames =
         [
             "register", "login", "leaderboard", "about", "home", "index", "api", "match"
@@ -24,12 +22,9 @@ namespace RCLasertag_api.Models
         public string Username { get; set; } = "";
         public string Email { get; set; } = "";
 
-        // Kun hashen gemmes - aldrig selve passwordet. Sendes aldrig ud via API'en.
         public string PasswordHash { get; set; } = "";
         public string TruckName { get; set; } = "";
-        // Standardikon indtil spilleren selv vælger et
         public string Avatar { get; set; } = AvailableAvatars[0];
-
 
         // Administratorer kan fjerne andre brugere. Sættes aldrig ud fra klientens input.
         public bool IsAdmin { get; set; }
@@ -43,7 +38,7 @@ namespace RCLasertag_api.Models
         public int MatchesPlayed => Wins + Losses;
         public double WinRate => MatchesPlayed == 0 ? 0 : (double)Wins / MatchesPlayed * 100;
 
-        // Simpel pointformel til profilen - justér efter hvad gruppen bliver enige om
+        // midlertidig pointformel
         public int Score => Wins * 100 + HitsLanded * 2;
     }
 }

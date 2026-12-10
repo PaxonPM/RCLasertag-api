@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authentication;
 using RCLasertag_api.Repositories;
+using RCLasertag_api.Security;
 using RCLasertag_api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +14,11 @@ builder.Services.AddOpenApi();
 // Singleton, så mock-listen overlever mellem requests
 builder.Services.AddSingleton<IPlayersRepository, PlayersRepository>();
 builder.Services.AddSingleton<IMatchesRepository, MatchesRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SessionStore>();
+
+builder.Services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthenticationHandler.SchemeName, null);
 
 builder.Services.AddHttpClient<IJokeService, JokeService>(client =>
     client.Timeout = TimeSpan.FromSeconds(5));
@@ -35,6 +41,7 @@ app.UseCors("AllowAll");
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

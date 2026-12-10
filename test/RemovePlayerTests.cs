@@ -13,7 +13,7 @@ namespace test
         private const string Admin = "RubberDuck";
 
         private readonly PlayersRepository _repo = new();
-        private readonly SessionStore _sessions = new();
+        private readonly SessionStore _sessions = new(TimeProvider.System);
         private readonly PlayersController _controller;
 
         public RemovePlayerTests()
@@ -21,13 +21,10 @@ namespace test
             _controller = new PlayersController(_repo, new MatchesRepository(), _sessions);
         }
 
-        // Logger spilleren ind og returnerer en Authorization-header
-        private string LoggedInAs(string username) => "Bearer " + _sessions.Create(username);
-
         [Fact]
         public void Remove_AsAdmin_ReturnsNoContentAndPlayerIsGone()
         {
-            var result = _controller.Remove("frederik", LoggedInAs(Admin));
+            var result = _controller.LoggedInAs(Admin).Remove("frederik");
 
             Assert.IsType<NoContentResult>(result);
             Assert.Null(_repo.GetByUsername("frederik"));
@@ -36,7 +33,7 @@ namespace test
         [Fact]
         public void Remove_UsernameInOtherCase_RemovesPlayer()
         {
-            var result = _controller.Remove("FREDERIK", LoggedInAs(Admin));
+            var result = _controller.LoggedInAs(Admin).Remove("FREDERIK");
 
             Assert.IsType<NoContentResult>(result);
             Assert.Null(_repo.GetByUsername("frederik"));
@@ -47,7 +44,7 @@ namespace test
         {
             var countBefore = _repo.GetAll().Count();
 
-            _controller.Remove("frederik", LoggedInAs(Admin));
+            _controller.LoggedInAs(Admin).Remove("frederik");
 
             Assert.Equal(countBefore - 1, _repo.GetAll().Count());
             Assert.NotNull(_repo.GetByUsername("dustqueen"));
@@ -57,7 +54,7 @@ namespace test
         [Fact]
         public void Remove_PlayerDisappearsFromLeaderboard()
         {
-            _controller.Remove("frederik", LoggedInAs(Admin));
+            _controller.LoggedInAs(Admin).Remove("frederik");
 
             var result = new LeaderboardController(_repo).GetLeaderboard();
             var ok = Assert.IsType<OkObjectResult>(result.Result);
@@ -69,7 +66,7 @@ namespace test
         [Fact]
         public void Remove_PlayerCanNoLongerLogIn()
         {
-            _controller.Remove("frederik", LoggedInAs(Admin));
+            _controller.LoggedInAs(Admin).Remove("frederik");
 
             var login = new AuthController(_repo, _sessions)
                 .Login(new LoginDto { Username = "frederik", Password = PlayersRepository.SeedPassword });
@@ -83,29 +80,16 @@ namespace test
             var removedToken = _sessions.Create("frederik");
             var otherToken = _sessions.Create("dustqueen");
 
-            _controller.Remove("frederik", LoggedInAs(Admin));
+            _controller.LoggedInAs(Admin).Remove("frederik");
 
             Assert.Null(_sessions.GetUsername(removedToken));
             Assert.Equal("dustqueen", _sessions.GetUsername(otherToken));
         }
 
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("Bearer ukendt-token")]
-        [InlineData("Basic abc")]
-        public void Remove_NotLoggedIn_ReturnsUnauthorizedAndRemovesNothing(string? authorization)
-        {
-            var result = _controller.Remove("frederik", authorization);
-
-            Assert.IsType<UnauthorizedObjectResult>(result);
-            Assert.NotNull(_repo.GetByUsername("frederik"));
-        }
-
         [Fact]
         public void Remove_AsRegularPlayer_ReturnsForbiddenAndRemovesNothing()
         {
-            var result = _controller.Remove("dustqueen", LoggedInAs("frederik"));
+            var result = _controller.LoggedInAs("frederik").Remove("dustqueen");
 
             var forbidden = Assert.IsType<ObjectResult>(result);
             Assert.Equal(403, forbidden.StatusCode);
@@ -116,7 +100,7 @@ namespace test
         public void Remove_UnknownPlayerAsRegularPlayer_ReturnsForbidden_NotNotFound()
         {
             // Almindelige spillere må ikke kunne bruge endpointet til at finde ud af hvem der findes
-            var result = _controller.Remove("findesikke", LoggedInAs("frederik"));
+            var result = _controller.LoggedInAs("frederik").Remove("findesikke");
 
             var forbidden = Assert.IsType<ObjectResult>(result);
             Assert.Equal(403, forbidden.StatusCode);
@@ -125,7 +109,7 @@ namespace test
         [Fact]
         public void Remove_UnknownPlayerAsAdmin_ReturnsNotFound()
         {
-            var result = _controller.Remove("findesikke", LoggedInAs(Admin));
+            var result = _controller.LoggedInAs(Admin).Remove("findesikke");
 
             Assert.IsType<NotFoundResult>(result);
         }
@@ -134,7 +118,7 @@ namespace test
         public void Remove_Administrator_ReturnsBadRequestAndKeepsThem()
         {
             // Gælder også når administratoren prøver at fjerne sig selv
-            var result = _controller.Remove(Admin, LoggedInAs(Admin));
+            var result = _controller.LoggedInAs(Admin).Remove(Admin);
 
             Assert.IsType<BadRequestObjectResult>(result);
             Assert.NotNull(_repo.GetByUsername(Admin));

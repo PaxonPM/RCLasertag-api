@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RCLasertag_api.DTOs;
 using RCLasertag_api.Models;
@@ -76,18 +77,13 @@ namespace RCLasertag_api.Controllers
         // DELETE api/players/spammer  (header: Authorization: Bearer <administratorens token>)
         // Kun administratorer kan fjerne brugere. Spilleren forsvinder fra leaderboardet,
         // kan ikke logge ind mere, og alle spillerens logins bliver ugyldige.
+        [Authorize]
         [HttpDelete("{username}")]
-        public IActionResult Remove(string username, [FromHeader(Name = "Authorization")] string? authorization)
+        public IActionResult Remove(string username)
         {
-            var token = BearerToken.Parse(authorization);
-            var loggedInAs = token == null ? null : _sessions.GetUsername(token);
-
-            if (loggedInAs == null)
-                return Unauthorized("Du skal være logget ind");
-
             // Tjekkes før om spilleren findes, så almindelige spillere ikke kan bruge
             // endpointet til at finde ud af hvilke brugere der findes
-            var caller = _repo.GetByUsername(loggedInAs);
+            var caller = _repo.GetByUsername(User.Identity?.Name ?? "");
             if (caller == null || !caller.IsAdmin)
                 return StatusCode(StatusCodes.Status403Forbidden, "Kun administratorer kan fjerne brugere");
 
@@ -135,8 +131,12 @@ namespace RCLasertag_api.Controllers
 
         // PUT api/players/frederik/password
         // Body: { "currentPassword": "...", "newPassword": "..." }
+        // Logger spilleren ud alle andre steder. Sendes et token med, bliver det login bevaret.
         [HttpPut("{username}/password")]
-        public IActionResult ChangePassword(string username, [FromBody] ChangePasswordDto dto)
+        public IActionResult ChangePassword(
+            string username,
+            [FromBody] ChangePasswordDto dto,
+            [FromHeader(Name = "Authorization")] string? authorization = null)
         {
             var player = _repo.GetByUsername(username);
             if (player == null) return NotFound();
@@ -149,6 +149,7 @@ namespace RCLasertag_api.Controllers
 
             player.PasswordHash = PasswordHelper.Hash(dto.NewPassword);
             _repo.Update(player);
+            _sessions.RemoveUser(player.Username, exceptToken: BearerToken.Parse(authorization));
 
             return NoContent();
         }

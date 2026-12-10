@@ -7,7 +7,8 @@ dotnet run --launch-profile http --urls http://0.0.0.0:5187
 `0.0.0.0` gør at Raspberry Pi'erne kan nå API'en på PC'ens IP-adresse.
 
 ## Endpoints
-Skift af ikon, sletning af brugere (kun administrator) og logout kræver headeren `Authorization: Bearer <token>` fra login.
+Skift af ikon, sletning af brugere (kun administrator) og logout kræver headeren `Authorization: Bearer <token>` fra login. Et login udløber efter 7 dage.
+Nye endpoints, der kræver login, skal bare have `[Authorize]`. `User.Identity.Name` er så brugernavnet.
 
 ### Spillere og login
 | Metode | URL | Bruges af |
@@ -40,6 +41,7 @@ Kampe og spillere ligger i hukommelsen og forsvinder ved genstart.
 Passwords gemmes kun som hash (`Security/PasswordHelper.cs`). Alle mock-spillere har passwordet `torque123`.
 Mock-administratoren er `RubberDuck` (password `torque123`). Login-svaret indeholder `isAdmin`. En fjernet spiller forsvinder fra leaderboardet, kan ikke logge ind, og alle spillerens logins bliver ugyldige.
 Ændring af brugernavn/password kræver det nuværende password (401 hvis det er forkert).
+Et nyt password logger spilleren ud alle andre steder. Det token, der sendes med i `Authorization`, bliver ved med at virke.
 Når en spiller skifter navn, opdateres navnet også i eksisterende kampe.
 Når Pi 1 sender `RESULT` med en vinder, får vinderen en sejr, den anden et nederlag, og begge får deres træffere lagt til (træffere = det HP modstanderen mistede). En kamp tælles kun med én gang.
 

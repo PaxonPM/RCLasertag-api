@@ -13,7 +13,7 @@ namespace test
         private const string Pw = PlayersRepository.SeedPassword;
         private const string Password = "hemmelig1";
 
-        private static PlayersController CreateController() => new(new PlayersRepository(), new MatchesRepository(), new SessionStore());
+        private static PlayersController CreateController() => new(new PlayersRepository(), new MatchesRepository(), new SessionStore(TimeProvider.System));
 
         private static RegisterPlayerDto NewDto(string username, string email, string truck) =>
             new() { Username = username, Email = email, TruckName = truck, Password = Password };
@@ -120,7 +120,7 @@ namespace test
         public void Register_StoresHashedPassword()
         {
             var repo = new PlayersRepository();
-            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore());
+            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore(TimeProvider.System));
 
             controller.Register(new RegisterPlayerDto { Username = "Magictouch", Email = "magic@test.dk", Password = "hemmelig1", TruckName = "Iron Hammer" });
 
@@ -134,7 +134,7 @@ namespace test
         public void ChangeUsername_Valid_ReturnsOkAndRenames()
         {
             var repo = new PlayersRepository();
-            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore());
+            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore(TimeProvider.System));
 
             var result = controller.ChangeUsername("frederik", new ChangeUsernameDto { NewUsername = "Fred_99", CurrentPassword = Pw });
 
@@ -147,7 +147,7 @@ namespace test
         [Fact]
         public void ChangeUsername_Valid_KeepsLoginSessionOnNewName()
         {
-            var sessions = new SessionStore();
+            var sessions = new SessionStore(TimeProvider.System);
             var controller = new PlayersController(new PlayersRepository(), new MatchesRepository(), sessions);
             var token = sessions.Create("frederik");
 
@@ -197,7 +197,7 @@ namespace test
         public void ChangeUsername_UpdatesExistingMatches()
         {
             var matches = new MatchesRepository();
-            var controller = new PlayersController(new PlayersRepository(), matches, new SessionStore());
+            var controller = new PlayersController(new PlayersRepository(), matches, new SessionStore(TimeProvider.System));
             var match = matches.Add(new Match { Player1Username = "frederik", Player2Username = "dustqueen" });
 
             controller.ChangeUsername("frederik", new ChangeUsernameDto { NewUsername = "Fred_99", CurrentPassword = Pw });
@@ -211,7 +211,7 @@ namespace test
         public void ChangePassword_Valid_ReturnsNoContentAndNewPasswordWorks()
         {
             var repo = new PlayersRepository();
-            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore());
+            var controller = new PlayersController(repo, new MatchesRepository(), new SessionStore(TimeProvider.System));
 
             var result = controller.ChangePassword("frederik", new ChangePasswordDto { CurrentPassword = Pw, NewPassword = "nytpassword" });
 
@@ -225,8 +225,8 @@ namespace test
         public void RegisteredPlayer_CanChangeUsernameAndPasswordAndLogIn()
         {
             var repo = new PlayersRepository();
-            var players = new PlayersController(repo, new MatchesRepository(), new SessionStore());
-            var auth = new AuthController(repo, new SessionStore());
+            var players = new PlayersController(repo, new MatchesRepository(), new SessionStore(TimeProvider.System));
+            var auth = new AuthController(repo, new SessionStore(TimeProvider.System));
 
             Assert.IsType<CreatedAtActionResult>(players.Register(NewDto("Magictouch", "magic@test.dk", "Iron Hammer")).Result);
             Assert.IsType<OkObjectResult>(auth.Login(new LoginDto { Username = "Magictouch", Password = Password }).Result);

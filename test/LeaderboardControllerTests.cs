@@ -58,7 +58,7 @@ namespace test
         [Fact]
         public void GetLeaderboard_IncludesNewlyRegisteredPlayer()
         {
-            var registration = new PlayersController(_repo, new MatchesRepository(), new SessionStore()).Register(new RegisterPlayerDto
+            var registration = new PlayersController(_repo, new MatchesRepository(), new SessionStore(TimeProvider.System)).Register(new RegisterPlayerDto
             {
                 Username = "newpilot",
                 Email = "newpilot@example.com",

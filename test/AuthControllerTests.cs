@@ -8,7 +8,7 @@ namespace test
 {
     public class AuthControllerTests
     {
-        private readonly SessionStore _sessions = new();
+        private readonly SessionStore _sessions = new(TimeProvider.System);
         private readonly AuthController _controller;
 
         public AuthControllerTests()

@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using RCLasertag_api.DTOs;
 using RCLasertag_api.Models;
 using RCLasertag_api.Repositories;
-using RCLasertag_api.Services;
 
 namespace RCLasertag_api.Controllers
 {
@@ -11,12 +11,10 @@ namespace RCLasertag_api.Controllers
     public class AvatarsController : ControllerBase
     {
         private readonly IPlayersRepository _repo;
-        private readonly SessionStore _sessions;
 
-        public AvatarsController(IPlayersRepository repo, SessionStore sessions)
+        public AvatarsController(IPlayersRepository repo)
         {
             _repo = repo;
-            _sessions = sessions;
         }
 
         // GET api/avatars
@@ -24,28 +22,20 @@ namespace RCLasertag_api.Controllers
         public ActionResult<IEnumerable<string>> GetAll() => Ok(Player.AvailableAvatars);
 
         // PUT api/players/frederik/avatar
+        [Authorize]
         [HttpPut("players/{username}/avatar")]
-        public ActionResult<PlayerProfileDto> SetAvatar(
-            string username,
-            [FromBody] SetAvatarDto dto,
-            [FromHeader(Name = "Authorization")] string? authorization)
+        public ActionResult<PlayerProfileDto> SetAvatar(string username, [FromBody] SetAvatarDto dto)
         {
-            var token = BearerToken.Parse(authorization);
-            var loggedInAs = token == null ? null : _sessions.GetUsername(token);
-
-            if (loggedInAs == null)
-                return Unauthorized("Du skal være logget ind");
-
-            if (!loggedInAs.Equals(username, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(User.Identity?.Name, username, StringComparison.OrdinalIgnoreCase))
                 return StatusCode(StatusCodes.Status403Forbidden, "Du kan kun ændre dit eget ikon");
 
             if (!Player.AvailableAvatars.Contains(dto.Avatar))
                 return BadRequest("Ukendt ikon");
 
-            if (!_repo.SetAvatar(loggedInAs, dto.Avatar))
+            if (!_repo.SetAvatar(username, dto.Avatar))
                 return NotFound();
 
-            return Ok(PlayerProfileDto.FromPlayer(_repo.GetByUsername(loggedInAs)!));
+            return Ok(PlayerProfileDto.FromPlayer(_repo.GetByUsername(username)!));
         }
     }
 }

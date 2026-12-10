@@ -81,6 +81,48 @@ namespace test
             Assert.Equal("skull", (await ReadJson(withToken)).GetProperty("avatar").GetString());
         }
 
+        [Theory]
+        [InlineData("PUT", "/api/players/frederik/avatar", null)]
+        [InlineData("PUT", "/api/players/frederik/avatar", "Bearer ukendt-token")]
+        [InlineData("PUT", "/api/players/frederik/avatar", "Basic abc")]
+        [InlineData("DELETE", "/api/players/frederik", null)]
+        [InlineData("DELETE", "/api/players/frederik", "Bearer ukendt-token")]
+        [InlineData("DELETE", "/api/players/frederik", "Basic abc")]
+        public async Task ProtectedEndpoint_NotLoggedIn_ReturnsUnauthorized(string method, string url, string? authorization)
+        {
+            using var request = new HttpRequestMessage(new HttpMethod(method), url);
+            request.Headers.Add("Origin", "http://localhost:8080");
+            if (authorization != null) request.Headers.TryAddWithoutValidation("Authorization", authorization);
+            if (method == "PUT") request.Content = JsonContent.Create(new { avatar = "skull" });
+
+            var response = await _client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal("Du skal være logget ind", await response.Content.ReadAsStringAsync());
+            // Uden CORS-header kan frontenden ikke se, at svaret er 401
+            Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"));
+            // Spilleren findes stadig
+            Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/players/frederik")).StatusCode);
+        }
+
+        [Fact]
+        public async Task ChangePassword_LogsOutOtherSessionsButKeepsTheCurrentOne()
+        {
+            var otherToken = (await Login("frederik")).GetProperty("token").GetString();
+            await UseTokenFor("frederik");
+
+            var change = await _client.PutAsJsonAsync("/api/players/frederik/password",
+                new { currentPassword = PlayersRepository.SeedPassword, newPassword = "nytpassword" });
+            Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+
+            var current = await _client.PutAsJsonAsync("/api/players/frederik/avatar", new { avatar = "skull" });
+            Assert.Equal(HttpStatusCode.OK, current.StatusCode);
+
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherToken);
+            var other = await _client.PutAsJsonAsync("/api/players/frederik/avatar", new { avatar = "crown" });
+            Assert.Equal(HttpStatusCode.Unauthorized, other.StatusCode);
+        }
+
         [Fact]
         public async Task Logout_MakesTokenInvalid()
         {

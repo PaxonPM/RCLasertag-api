@@ -2,10 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RCLasertag_api.DTOs
 {
-    // Det klienten sender ved registrering
     public class RegisterPlayerDto
     {
-        // Kun URL-venlige tegn, da brugernavnet bliver til profilens URL
         [Required(ErrorMessage = "Brugernavn er påkrævet")]
         [RegularExpression("^[a-zA-Z0-9_-]{3,20}$",
             ErrorMessage = "Brugernavn skal være 3-20 tegn og må kun indeholde bogstaver, tal, _ og -")]
@@ -22,7 +20,7 @@ namespace RCLasertag_api.DTOs
         [Required(ErrorMessage = "Vælg en truck")]
         public string TruckName { get; set; } = "";
 
-        // Valgfrit: id på et af ikonerne fra GET api/avatars. Udelades det, får spilleren standardikonet.
+        // valgfri, ellers standardikon
         public string? Avatar { get; set; }
     }
 }

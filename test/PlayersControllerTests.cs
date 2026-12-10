@@ -141,7 +141,6 @@ namespace test
             Assert.True(PasswordHelper.Verify(hash, "hemmelig1"));
         }
 
-        // ---------- Skift brugernavn ----------
 
         [Fact]
         public void ChangeUsername_Valid_ReturnsOkAndRenames()
@@ -219,7 +218,6 @@ namespace test
             Assert.Equal("dustqueen", matches.GetById(match.Id)!.Player2Username);
         }
 
-        // ---------- Skift password ----------
 
         [Fact]
         public void ChangePassword_Valid_ReturnsNoContentAndNewPasswordWorks()

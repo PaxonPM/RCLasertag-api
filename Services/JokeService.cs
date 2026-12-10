@@ -4,12 +4,10 @@ namespace RCLasertag_api.Services
 {
     public interface IJokeService
     {
-        // Returnerer en tilfældig joke, eller null hvis joke-API'et ikke kunne levere en
         Task<string?> GetRandomJokeAsync();
     }
 
-    // Henter jokes fra API Ninjas (https://api-ninjas.com/api/jokes).
-    // Nøglen ligger i konfigurationen (ApiNinjas:ApiKey), så den ikke ender i browseren.
+    // https://api-ninjas.com/api/jokes
     public class JokeService : IJokeService
     {
         private const string JokesUrl = "https://api.api-ninjas.com/v1/jokes";
@@ -45,7 +43,6 @@ namespace RCLasertag_api.Services
                     return null;
                 }
 
-                // API Ninjas svarer med en liste: [{ "joke": "..." }]
                 var jokes = await response.Content.ReadFromJsonAsync<List<ApiNinjasJoke>>();
                 return jokes?.FirstOrDefault()?.Joke;
             }

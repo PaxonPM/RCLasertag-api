@@ -2,7 +2,6 @@ using RCLasertag_api.Models;
 
 namespace RCLasertag_api.DTOs
 {
-    // Det hjemmesiden får, når den henter en kamp
     public class MatchDto
     {
         public int Id { get; set; }

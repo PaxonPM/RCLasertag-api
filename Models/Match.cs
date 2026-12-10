@@ -2,16 +2,15 @@ namespace RCLasertag_api.Models
 {
     public enum MatchStatus
     {
-        Waiting,    // oprettet, venter på at begge trykker READY på bilerne
+        Waiting,    // venter på READY
         Countdown,  // 3, 2, 1, GO
         Playing,
         Finished,
-        Cancelled   // erstattet af en nyere kamp før den blev spillet færdig
+        Cancelled   // overskrevet af en ny kamp
     }
 
-    // En kamp mellem to spillere.
-    // Player1 = den der inviterede = Pi 1 (venstre side på hjemmesiden)
-    // Player2 = den inviterede     = Pi 2 (højre side på hjemmesiden)
+    // Player1 = inviterer = Pi 1 (venstre)
+    // Player2 = inviteret = Pi 2 (højre)
     public class Match
     {
         public const int DefaultMaxHp = 10;
@@ -26,8 +25,7 @@ namespace RCLasertag_api.Models
 
         public MatchStatus Status { get; set; } = MatchStatus.Waiting;
 
-        // Pi'ens round_id. Sættes når Pi'erne starter nedtællingen,
-        // så kampen kun lytter på den runde der hører til den.
+        // round_id fra Pi'en
         public int? Round { get; set; }
 
         public int? WinnerSlot { get; set; } // 1 eller 2
@@ -36,8 +34,7 @@ namespace RCLasertag_api.Models
 
         public bool IsActive => Status is not (MatchStatus.Finished or MatchStatus.Cancelled);
 
-        // Hvert skud tager præcis 1 HP (se hp_game.py), så antal træffere
-        // er det HP modstanderen har mistet.
+        // 1 skud = 1 HP
         public int Player1Hits => MaxHp - Player2Hp;
         public int Player2Hits => MaxHp - Player1Hp;
 
@@ -48,10 +45,6 @@ namespace RCLasertag_api.Models
             _ => null
         };
 
-        /// <summary>
-        /// Opdaterer kampen ud fra den tilstand Pi 1 rapporterer.
-        /// Returnerer false hvis rapporten ikke hører til denne kamp.
-        /// </summary>
         public bool ApplyGameState(int round, string phase, int hp1, int hp2, int? winner, int maxHp)
         {
             if (!IsActive) return false;
@@ -60,8 +53,7 @@ namespace RCLasertag_api.Models
 
             if (Round == null)
             {
-                // Kampen kobles først på en runde, når nedtællingen starter.
-                // Så overtager den ikke en runde der allerede var i gang, da kampen blev oprettet.
+                // vent til næste nedtælling
                 if (phase != "COUNTDOWN") return false;
                 Round = round;
             }

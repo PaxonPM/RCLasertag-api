@@ -12,7 +12,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer<OpenApiLogin>());
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<OpenApiLogin>();
+    options.AddOperationTransformer<OpenApiLogin>();
+});
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
@@ -48,6 +53,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapOpenApi("/openapi/{documentName}.yaml"); // bruges til docs/swagger.yaml
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "RCLasertag API"));
 
     // Opret eller opdater tabellerne, og tilføj testspillere, hvis der ingen spillere er

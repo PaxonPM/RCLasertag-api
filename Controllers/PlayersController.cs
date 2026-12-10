@@ -21,7 +21,9 @@ namespace RCLasertag_api.Controllers
             _sessions = sessions;
         }
 
-        // GET api/players
+        [EndpointSummary("Hent alle spillere")]
+        [EndpointDescription("Ældste spiller først.")]
+        [ProducesResponseType<IEnumerable<PlayerProfileDto>>(200, Description = "Alle spillere")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<PlayerProfileDto>>> GetAll()
         {
@@ -29,7 +31,10 @@ namespace RCLasertag_api.Controllers
             return Ok(players.Select(PlayerProfileDto.FromPlayer));
         }
 
-        // GET api/players/magictouch
+        [EndpointSummary("Hent en spillers profil")]
+        [EndpointDescription("Der skelnes ikke mellem store og små bogstaver i brugernavnet.")]
+        [ProducesResponseType<PlayerProfileDto>(200, Description = "Profil og statistik")]
+        [ProducesResponseType(404, Description = "Spilleren findes ikke")]
         [HttpGet("{username}")]
         public async Task<ActionResult<PlayerProfileDto>> GetByUsername(string username)
         {
@@ -39,7 +44,11 @@ namespace RCLasertag_api.Controllers
             return Ok(PlayerProfileDto.FromPlayer(player));
         }
 
-        // POST api/players
+        [EndpointSummary("Opret en spiller")]
+        [EndpointDescription("Brugernavn: 3-20 tegn (bogstaver, tal, _ og -). Adgangskode: mindst 6 tegn. Avatar er valgfri.")]
+        [ProducesResponseType<PlayerProfileDto>(201, Description = "Spilleren er oprettet")]
+        [ProducesResponseType<ValidationProblemDetails>(400, Description = "Et felt er ugyldigt, eller brugernavnet er reserveret")]
+        [ProducesResponseType<string>(409, Description = "Brugernavnet eller emailen er allerede i brug")]
         [HttpPost]
         public async Task<ActionResult<PlayerProfileDto>> Register([FromBody] RegisterPlayerDto dto)
         {
@@ -71,9 +80,13 @@ namespace RCLasertag_api.Controllers
             };
         }
 
-        // DELETE api/players/spammer  (header: Authorization: Bearer <administratorens token>)
-        // Kun administratorer kan fjerne brugere. Spilleren forsvinder fra leaderboardet,
-        // kan ikke logge ind mere, og alle spillerens logins bliver ugyldige.
+        [EndpointSummary("Fjern en spiller")]
+        [EndpointDescription("Kun for administratorer. Spilleren forsvinder fra ranglisten og bliver logget ud. Spillerens kampe bevares.")]
+        [ProducesResponseType(204, Description = "Spilleren er fjernet")]
+        [ProducesResponseType<string>(400, Description = "En administrator kan ikke fjernes")]
+        [ProducesResponseType<string>(401, Description = "Ikke logget ind")]
+        [ProducesResponseType<string>(403, Description = "Ikke administrator")]
+        [ProducesResponseType(404, Description = "Spilleren findes ikke")]
         [Authorize]
         [HttpDelete("{username}")]
         public async Task<IActionResult> Remove(string username)
@@ -96,8 +109,13 @@ namespace RCLasertag_api.Controllers
             return NoContent();
         }
 
-        // PUT api/players/frederik/username
-        // Body: { "newUsername": "Frederik2", "currentPassword": "..." }
+        [EndpointSummary("Skift brugernavn")]
+        [EndpointDescription("Kræver den nuværende adgangskode.")]
+        [ProducesResponseType<PlayerProfileDto>(200, Description = "Den opdaterede profil")]
+        [ProducesResponseType<ValidationProblemDetails>(400, Description = "Brugernavnet er ugyldigt eller reserveret")]
+        [ProducesResponseType<string>(401, Description = "Forkert adgangskode")]
+        [ProducesResponseType(404, Description = "Spilleren findes ikke")]
+        [ProducesResponseType<string>(409, Description = "Brugernavnet er allerede taget")]
         [HttpPut("{username}/username")]
         public async Task<ActionResult<PlayerProfileDto>> ChangeUsername(string username, [FromBody] ChangeUsernameDto dto)
         {
@@ -116,9 +134,12 @@ namespace RCLasertag_api.Controllers
             return Ok(PlayerProfileDto.FromPlayer(player));
         }
 
-        // PUT api/players/frederik/password
-        // Body: { "currentPassword": "...", "newPassword": "..." }
-        // Logger spilleren ud alle andre steder. Sendes et token med, bliver det login bevaret.
+        [EndpointSummary("Skift adgangskode")]
+        [EndpointDescription("Kræver den nuværende adgangskode. Spilleren bliver logget ud alle andre steder. Sendes et token med, bliver det login bevaret.")]
+        [ProducesResponseType(204, Description = "Adgangskoden er skiftet")]
+        [ProducesResponseType<ValidationProblemDetails>(400, Description = "Den nye adgangskode er ugyldig eller den samme som før")]
+        [ProducesResponseType<string>(401, Description = "Forkert adgangskode")]
+        [ProducesResponseType(404, Description = "Spilleren findes ikke")]
         [HttpPut("{username}/password")]
         public async Task<IActionResult> ChangePassword(
             string username,

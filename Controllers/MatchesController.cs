@@ -18,8 +18,11 @@ namespace RCLasertag_api.Controllers
             _players = players;
         }
 
-        // POST api/matches
-        // Body: { "inviterUsername": "frederik", "opponentUsername": "dustqueen" }
+        [EndpointSummary("Opret en kamp")]
+        [EndpointDescription("Den, der inviterer, er spiller 1 (Pi 1, venstre side). Modstanderen er spiller 2 (Pi 2, højre side). Der kan kun være én aktiv kamp, så en ny kamp annullerer den gamle.")]
+        [ProducesResponseType<MatchDto>(201, Description = "Kampen er oprettet")]
+        [ProducesResponseType<string>(400, Description = "Et brugernavn mangler, eller man spiller mod sig selv")]
+        [ProducesResponseType<string>(404, Description = "En af spillerne findes ikke")]
         [HttpPost]
         public async Task<ActionResult<MatchDto>> Create([FromBody] CreateMatchDto dto)
         {
@@ -40,7 +43,10 @@ namespace RCLasertag_api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = match.Id }, MatchDto.FromMatch(match));
         }
 
-        // GET api/matches/5
+        [EndpointSummary("Hent en kamp")]
+        [EndpointDescription("Status er Waiting, Countdown, Playing, Finished eller Cancelled. En slettet spiller vises som Slettet spiller.")]
+        [ProducesResponseType<MatchDto>(200, Description = "Kampen")]
+        [ProducesResponseType(404, Description = "Kampen findes ikke")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<MatchDto>> GetById(int id)
         {
@@ -50,7 +56,10 @@ namespace RCLasertag_api.Controllers
             return Ok(MatchDto.FromMatch(match));
         }
 
-        // GET api/matches/active
+        [EndpointSummary("Hent den aktive kamp")]
+        [EndpointDescription("Bruges af Pi 1 til at finde den kamp, der skal rapporteres til.")]
+        [ProducesResponseType<MatchDto>(200, Description = "Den aktive kamp")]
+        [ProducesResponseType(404, Description = "Der er ingen aktiv kamp")]
         [HttpGet("active")]
         public async Task<ActionResult<MatchDto>> GetActive()
         {
@@ -60,8 +69,10 @@ namespace RCLasertag_api.Controllers
             return Ok(MatchDto.FromMatch(match));
         }
 
-        // POST api/matches/active/state
-        // Kaldes af Pi 1
+        [EndpointSummary("Rapportér kampens tilstand")]
+        [EndpointDescription("Kaldes af Pi 1. Phase er COUNTDOWN, PLAYING eller RESULT, og kampen starter ved første COUNTDOWN. Winner er 1, 2 eller null. Ved RESULT med en vinder opdateres begge spilleres statistik én gang.")]
+        [ProducesResponseType<MatchDto>(200, Description = "Kampen efter opdateringen")]
+        [ProducesResponseType<string>(404, Description = "Der er ingen aktiv kamp")]
         [HttpPost("active/state")]
         public async Task<ActionResult<MatchDto>> ReportState([FromBody] GameStateDto dto)
         {

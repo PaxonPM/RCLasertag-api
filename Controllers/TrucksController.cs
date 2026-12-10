@@ -7,7 +7,8 @@ namespace RCLasertag_api.Controllers
     [Route("api/[controller]")]
     public class TrucksController : ControllerBase
     {
-        // GET api/trucks
+        [EndpointSummary("Hent de trucks, man kan vælge")]
+        [ProducesResponseType<IEnumerable<string>>(200, Description = "Liste med truckenes navne")]
         [HttpGet]
         public ActionResult<IEnumerable<string>> GetAll() => Ok(Player.AvailableTrucks);
     }

@@ -17,11 +17,18 @@ namespace RCLasertag_api.Controllers
             _repo = repo;
         }
 
-        // GET api/avatars
+        [EndpointSummary("Hent de ikoner, man kan vælge")]
+        [ProducesResponseType<IEnumerable<string>>(200, Description = "Liste med ikonernes id")]
         [HttpGet("avatars")]
         public ActionResult<IEnumerable<string>> GetAll() => Ok(Player.AvailableAvatars);
 
-        // PUT api/players/frederik/avatar
+        [EndpointSummary("Skift profilikon")]
+        [EndpointDescription("Man kan kun skifte sit eget ikon.")]
+        [ProducesResponseType<PlayerProfileDto>(200, Description = "Den opdaterede profil")]
+        [ProducesResponseType<string>(400, Description = "Ikonet findes ikke")]
+        [ProducesResponseType<string>(401, Description = "Ikke logget ind")]
+        [ProducesResponseType<string>(403, Description = "En anden spillers profil")]
+        [ProducesResponseType(404, Description = "Spilleren findes ikke")]
         [Authorize]
         [HttpPut("players/{username}/avatar")]
         public async Task<ActionResult<PlayerProfileDto>> SetAvatar(string username, [FromBody] SetAvatarDto dto)

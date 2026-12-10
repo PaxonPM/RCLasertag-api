@@ -21,7 +21,11 @@ namespace RCLasertag_api.Controllers
             _sessions = sessions;
         }
 
-        // POST api/auth/login
+        [EndpointSummary("Log ind")]
+        [EndpointDescription("Svaret indeholder et token, der skal sendes med som Bearer-token i kald, der kræver login. Det udløber efter 7 dage.")]
+        [ProducesResponseType<LoginResponseDto>(200, Description = "Logget ind")]
+        [ProducesResponseType<ValidationProblemDetails>(400, Description = "Brugernavn eller adgangskode mangler")]
+        [ProducesResponseType<string>(401, Description = "Forkert brugernavn eller adgangskode")]
         [HttpPost("login")]
         public async Task<ActionResult<LoginResponseDto>> Login([FromBody] LoginDto dto)
         {
@@ -38,7 +42,9 @@ namespace RCLasertag_api.Controllers
             });
         }
 
-        // POST api/auth/logout
+        [EndpointSummary("Log ud")]
+        [EndpointDescription("Gør det medsendte token ugyldigt.")]
+        [ProducesResponseType(204, Description = "Logget ud, også hvis tokenet var ukendt")]
         [HttpPost("logout")]
         public async Task<IActionResult> Logout([FromHeader(Name = "Authorization")] string? authorization)
         {

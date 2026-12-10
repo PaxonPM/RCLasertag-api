@@ -15,7 +15,10 @@ namespace RCLasertag_api.Controllers
             _jokes = jokes;
         }
 
-        // GET api/jokes (US14)
+        [EndpointSummary("Hent en tilfældig joke")]
+        [EndpointDescription("Hentes fra API Ninjas.")]
+        [ProducesResponseType<JokeDto>(200, Description = "En joke på engelsk")]
+        [ProducesResponseType<string>(503, Description = "API Ninjas svarer ikke, eller nøglen mangler")]
         [HttpGet]
         public async Task<ActionResult<JokeDto>> GetRandom()
         {

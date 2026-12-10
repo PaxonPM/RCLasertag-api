@@ -15,7 +15,7 @@ namespace RCLasertag_api.Controllers
             _jokes = jokes;
         }
 
-        // GET api/jokes - en tilfældig joke til forsiden (US14)
+        // GET api/jokes (US14)
         [HttpGet]
         public async Task<ActionResult<JokeDto>> GetRandom()
         {

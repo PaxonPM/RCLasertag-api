@@ -1,7 +1,6 @@
 namespace RCLasertag_api.DTOs
 {
-    // Det Pi 1 (værten) sender, hver gang spillets tilstand ændrer sig.
-    // Felterne svarer til GameState-snapshot i hp_game.py.
+    // samme felter som GameState i hp_game.py
     public class GameStateDto
     {
         public int Round { get; set; }

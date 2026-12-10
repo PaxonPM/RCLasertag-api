@@ -23,9 +23,7 @@ namespace RCLasertag_api.Controllers
         [HttpGet("avatars")]
         public ActionResult<IEnumerable<string>> GetAll() => Ok(Player.AvailableAvatars);
 
-        // PUT api/players/frederik/avatar  (header: Authorization: Bearer <token>)
-        // Man kan kun vælge ikon til sin egen profil. Der er bevidst ingen upload -
-        // kun de faste ikoner fra GET api/avatars.
+        // PUT api/players/frederik/avatar
         [HttpPut("players/{username}/avatar")]
         public ActionResult<PlayerProfileDto> SetAvatar(
             string username,

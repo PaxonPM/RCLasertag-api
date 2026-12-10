@@ -7,7 +7,7 @@ dotnet run --launch-profile http --urls http://0.0.0.0:5187
 `0.0.0.0` gør at Raspberry Pi'erne kan nå API'en på PC'ens IP-adresse.
 
 ## Endpoints
-Endpoints markeret med 🔒 kræver headeren `Authorization: Bearer <token>` fra login.
+Skift af ikon og logout kræver headeren `Authorization: Bearer <token>` fra login.
 
 ### Spillere og login
 | Metode | URL | Bruges af |
@@ -16,9 +16,9 @@ Endpoints markeret med 🔒 kræver headeren `Authorization: Bearer <token>` fra
 | POST | `/api/players` `{ username, email, password, truckName, avatar? }` | Frontend (registrering) |
 | PUT | `/api/players/{brugernavn}/username` `{ newUsername, currentPassword }` | Frontend (profil) |
 | PUT | `/api/players/{brugernavn}/password` `{ currentPassword, newPassword }` | Frontend (profil) |
-| PUT 🔒 | `/api/players/{brugernavn}/avatar` `{ avatar }` | Frontend (skift profilikon, kun eget) |
+| PUT | `/api/players/{brugernavn}/avatar` `{ avatar }` | Frontend (skift profilikon, kun eget) |
 | POST | `/api/auth/login` `{ username, password }` | Frontend (log ind, giver et token) |
-| POST 🔒 | `/api/auth/logout` | Frontend (log ud) |
+| POST | `/api/auth/logout` | Frontend (log ud) |
 | GET | `/api/avatars` | Frontend (de ikoner man kan vælge) |
 | GET | `/api/trucks` | Frontend |
 | GET | `/api/leaderboard` | Frontend (rangliste, sorteret efter sejre) |

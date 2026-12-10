@@ -122,7 +122,6 @@ namespace test
             Assert.Equal("dustqueen", finished.Winner);
         }
 
-        // ---------- Statistik efter kamp ----------
 
         private static (MatchesController controller, PlayersRepository players) CreateWithPlayers()
         {

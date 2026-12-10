@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RCLasertag_api.DTOs
 {
-    // Det formularen sender, når man opretter en kamp
     public class CreateMatchDto
     {
         [Required(ErrorMessage = "Skriv dit brugernavn")]

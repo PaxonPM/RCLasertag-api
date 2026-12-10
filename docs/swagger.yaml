@@ -1,0 +1,1051 @@
+openapi: '3.1.1'
+info:
+  title: RCLaserTag API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5187/
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Log ind
+      description: 'Svaret indeholder et token, der skal sendes med som Bearer-token i kald, der kræver login. Det udløber efter 7 dage.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+        required: true
+      responses:
+        '200':
+          description: Logget ind
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/LoginResponseDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponseDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponseDto'
+        '400':
+          description: Brugernavn eller adgangskode mangler
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Forkert brugernavn eller adgangskode
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Log ud
+      description: Gør det medsendte token ugyldigt.
+      responses:
+        '204':
+          description: 'Logget ud, også hvis tokenet var ukendt'
+      security:
+        - Bearer: [ ]
+  /api/avatars:
+    get:
+      tags:
+        - Avatars
+      summary: 'Hent de ikoner, man kan vælge'
+      responses:
+        '200':
+          description: Liste med ikonernes id
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  '/api/players/{username}/avatar':
+    put:
+      tags:
+        - Avatars
+      summary: Skift profilikon
+      description: Man kan kun skifte sit eget ikon.
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAvatarDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/SetAvatarDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/SetAvatarDto'
+        required: true
+      responses:
+        '200':
+          description: Den opdaterede profil
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+        '400':
+          description: Ikonet findes ikke
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '401':
+          description: Ikke logget ind
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '403':
+          description: En anden spillers profil
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '404':
+          description: Spilleren findes ikke
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - Bearer: [ ]
+  /api/jokes:
+    get:
+      tags:
+        - Jokes
+      summary: Hent en tilfældig joke
+      description: Hentes fra API Ninjas.
+      responses:
+        '200':
+          description: En joke på engelsk
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/JokeDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JokeDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/JokeDto'
+        '503':
+          description: 'API Ninjas svarer ikke, eller nøglen mangler'
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+  /api/leaderboard:
+    get:
+      tags:
+        - Leaderboard
+      summary: Hent ranglisten
+      description: Flest sejre først. Ved lighed kommer den med færrest nederlag først.
+      responses:
+        '200':
+          description: Alle spillere i rækkefølge
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfileDto'
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfileDto'
+            text/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfileDto'
+  /api/matches:
+    post:
+      tags:
+        - Matches
+      summary: Opret en kamp
+      description: 'Den, der inviterer, er spiller 1 (Pi 1, venstre side). Modstanderen er spiller 2 (Pi 2, højre side). Der kan kun være én aktiv kamp, så en ny kamp annullerer den gamle.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMatchDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/CreateMatchDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/CreateMatchDto'
+        required: true
+      responses:
+        '201':
+          description: Kampen er oprettet
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+        '400':
+          description: 'Et brugernavn mangler, eller man spiller mod sig selv'
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '404':
+          description: En af spillerne findes ikke
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+  '/api/matches/{id}':
+    get:
+      tags:
+        - Matches
+      summary: Hent en kamp
+      description: 'Status er Waiting, Countdown, Playing, Finished eller Cancelled. En slettet spiller vises som Slettet spiller.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            pattern: '^-?(?:0|[1-9]\d*)$'
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Kampen
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+        '404':
+          description: Kampen findes ikke
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/matches/active:
+    get:
+      tags:
+        - Matches
+      summary: Hent den aktive kamp
+      description: 'Bruges af Pi 1 til at finde den kamp, der skal rapporteres til.'
+      responses:
+        '200':
+          description: Den aktive kamp
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+        '404':
+          description: Der er ingen aktiv kamp
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/matches/active/state:
+    post:
+      tags:
+        - Matches
+      summary: Rapportér kampens tilstand
+      description: 'Kaldes af Pi 1. Phase er COUNTDOWN, PLAYING eller RESULT, og kampen starter ved første COUNTDOWN. Winner er 1, 2 eller null. Ved RESULT med en vinder opdateres begge spilleres statistik én gang.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameStateDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/GameStateDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/GameStateDto'
+        required: true
+      responses:
+        '200':
+          description: Kampen efter opdateringen
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/MatchDto'
+        '404':
+          description: Der er ingen aktiv kamp
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+  /api/players:
+    get:
+      tags:
+        - Players
+      summary: Hent alle spillere
+      description: Ældste spiller først.
+      responses:
+        '200':
+          description: Alle spillere
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfileDto'
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfileDto'
+            text/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerProfileDto'
+    post:
+      tags:
+        - Players
+      summary: Opret en spiller
+      description: 'Brugernavn: 3-20 tegn (bogstaver, tal, _ og -). Adgangskode: mindst 6 tegn. Avatar er valgfri.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPlayerDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPlayerDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/RegisterPlayerDto'
+        required: true
+      responses:
+        '201':
+          description: Spilleren er oprettet
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+        '400':
+          description: 'Et felt er ugyldigt, eller brugernavnet er reserveret'
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '409':
+          description: Brugernavnet eller emailen er allerede i brug
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+  '/api/players/{username}':
+    get:
+      tags:
+        - Players
+      summary: Hent en spillers profil
+      description: Der skelnes ikke mellem store og små bogstaver i brugernavnet.
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Profil og statistik
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+        '404':
+          description: Spilleren findes ikke
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    delete:
+      tags:
+        - Players
+      summary: Fjern en spiller
+      description: Kun for administratorer. Spilleren forsvinder fra ranglisten og bliver logget ud. Spillerens kampe bevares.
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Spilleren er fjernet
+        '400':
+          description: En administrator kan ikke fjernes
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '401':
+          description: Ikke logget ind
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '403':
+          description: Ikke administrator
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '404':
+          description: Spilleren findes ikke
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - Bearer: [ ]
+  '/api/players/{username}/username':
+    put:
+      tags:
+        - Players
+      summary: Skift brugernavn
+      description: Kræver den nuværende adgangskode.
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeUsernameDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/ChangeUsernameDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/ChangeUsernameDto'
+        required: true
+      responses:
+        '200':
+          description: Den opdaterede profil
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/PlayerProfileDto'
+        '400':
+          description: Brugernavnet er ugyldigt eller reserveret
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Forkert adgangskode
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '404':
+          description: Spilleren findes ikke
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Brugernavnet er allerede taget
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+  '/api/players/{username}/password':
+    put:
+      tags:
+        - Players
+      summary: Skift adgangskode
+      description: 'Kræver den nuværende adgangskode. Spilleren bliver logget ud alle andre steder. Sendes et token med, bliver det login bevaret.'
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+        required: true
+      responses:
+        '204':
+          description: Adgangskoden er skiftet
+        '400':
+          description: Den nye adgangskode er ugyldig eller den samme som før
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Forkert adgangskode
+          content:
+            text/plain:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+            text/json:
+              schema:
+                type: string
+        '404':
+          description: Spilleren findes ikke
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - Bearer: [ ]
+  /api/trucks:
+    get:
+      tags:
+        - Trucks
+      summary: 'Hent de trucks, man kan vælge'
+      responses:
+        '200':
+          description: Liste med truckenes navne
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/json:
+              schema:
+                type: array
+                items:
+                  type: string
+components:
+  schemas:
+    ChangePasswordDto:
+      required:
+        - currentPassword
+        - newPassword
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          maxLength: 100
+          minLength: 6
+          type: string
+    ChangeUsernameDto:
+      required:
+        - newUsername
+        - currentPassword
+      type: object
+      properties:
+        newUsername:
+          pattern: '^[a-zA-Z0-9_-]{3,20}$'
+          type: string
+        currentPassword:
+          type: string
+    CreateMatchDto:
+      required:
+        - inviterUsername
+        - opponentUsername
+      type: object
+      properties:
+        inviterUsername:
+          type: string
+        opponentUsername:
+          type: string
+    GameStateDto:
+      type: object
+      properties:
+        round:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        phase:
+          type: string
+        hp1:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        hp2:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        winner:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - 'null'
+            - integer
+            - string
+          format: int32
+        maxHp:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+    JokeDto:
+      type: object
+      properties:
+        joke:
+          type: string
+    LoginDto:
+      required:
+        - username
+        - password
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    LoginResponseDto:
+      type: object
+      properties:
+        token:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        isAdmin:
+          type: boolean
+    MatchDto:
+      type: object
+      properties:
+        id:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        status:
+          type: string
+        maxHp:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        player1:
+          $ref: '#/components/schemas/MatchPlayerDto'
+        player2:
+          $ref: '#/components/schemas/MatchPlayerDto'
+        winner:
+          type:
+            - 'null'
+            - string
+        createdAt:
+          type: string
+          format: date-time
+    MatchPlayerDto:
+      type: object
+      properties:
+        username:
+          type: string
+        truckName:
+          type: string
+        hp:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+    PlayerProfileDto:
+      type: object
+      properties:
+        username:
+          type: string
+        truckName:
+          type: string
+        avatar:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        wins:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        losses:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        hitsLanded:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        matchesPlayed:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+        winRate:
+          pattern: '^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$'
+          type:
+            - number
+            - string
+          format: double
+        score:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - integer
+            - string
+          format: int32
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+            - 'null'
+            - string
+        title:
+          type:
+            - 'null'
+            - string
+        status:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - 'null'
+            - integer
+            - string
+          format: int32
+        detail:
+          type:
+            - 'null'
+            - string
+        instance:
+          type:
+            - 'null'
+            - string
+    RegisterPlayerDto:
+      required:
+        - username
+        - email
+        - password
+        - truckName
+      type: object
+      properties:
+        username:
+          pattern: '^[a-zA-Z0-9_-]{3,20}$'
+          type: string
+        email:
+          maxLength: 254
+          minLength: 0
+          type: string
+        password:
+          maxLength: 100
+          minLength: 6
+          type: string
+        truckName:
+          type: string
+        avatar:
+          type:
+            - 'null'
+            - string
+    SetAvatarDto:
+      required:
+        - avatar
+      type: object
+      properties:
+        avatar:
+          type: string
+    ValidationProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+            - 'null'
+            - string
+        title:
+          type:
+            - 'null'
+            - string
+        status:
+          pattern: '^-?(?:0|[1-9]\d*)$'
+          type:
+            - 'null'
+            - integer
+            - string
+          format: int32
+        detail:
+          type:
+            - 'null'
+            - string
+        instance:
+          type:
+            - 'null'
+            - string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+  securitySchemes:
+    Bearer:
+      type: http
+      description: 'Log ind med POST /api/auth/login, og indsæt token fra svaret her.'
+      scheme: bearer
+tags:
+  - name: Auth
+  - name: Avatars
+  - name: Jokes
+  - name: Leaderboard
+  - name: Matches
+  - name: Players
+  - name: Trucks

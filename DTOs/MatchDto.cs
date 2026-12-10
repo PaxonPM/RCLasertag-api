@@ -12,16 +12,25 @@ namespace RCLasertag_api.DTOs
         public string? Winner { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        public static MatchDto FromMatch(Match m, Func<string, string> truckOf) => new()
+        public static MatchDto FromMatch(Match m)
         {
-            Id = m.Id,
-            Status = m.Status.ToString(),
-            MaxHp = m.MaxHp,
-            Player1 = new MatchPlayerDto { Username = m.Player1Username, TruckName = truckOf(m.Player1Username), Hp = m.Player1Hp },
-            Player2 = new MatchPlayerDto { Username = m.Player2Username, TruckName = truckOf(m.Player2Username), Hp = m.Player2Hp },
-            Winner = m.WinnerUsername,
-            CreatedAt = m.CreatedAt
-        };
+            var dto = new MatchDto
+            {
+                Id = m.Id,
+                Status = m.Status.ToString(),
+                MaxHp = m.MaxHp,
+                Player1 = MatchPlayerDto.FromPlayer(m.Player1, m.Player1Hp),
+                Player2 = MatchPlayerDto.FromPlayer(m.Player2, m.Player2Hp),
+                CreatedAt = m.CreatedAt
+            };
+            dto.Winner = m.WinnerSlot switch
+            {
+                1 => dto.Player1.Username,
+                2 => dto.Player2.Username,
+                _ => null
+            };
+            return dto;
+        }
     }
 
     public class MatchPlayerDto
@@ -29,5 +38,12 @@ namespace RCLasertag_api.DTOs
         public string Username { get; set; } = "";
         public string TruckName { get; set; } = "";
         public int Hp { get; set; }
+
+        public static MatchPlayerDto FromPlayer(Player? player, int hp) => new()
+        {
+            Username = player?.Username ?? "Slettet spiller",
+            TruckName = player?.TruckName ?? "",
+            Hp = hp
+        };
     }
 }

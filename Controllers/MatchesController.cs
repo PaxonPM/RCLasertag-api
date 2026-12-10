@@ -18,77 +18,70 @@ namespace RCLasertag_api.Controllers
             _players = players;
         }
 
-        // POST api/matches
-        // Body: { "inviterUsername": "frederik", "opponentUsername": "dustqueen" }
+        [EndpointSummary("Opret en kamp")]
+        [EndpointDescription("Den, der inviterer, er spiller 1 (Pi 1, venstre side). Modstanderen er spiller 2 (Pi 2, højre side). Der kan kun være én aktiv kamp, så en ny kamp annullerer den gamle.")]
+        [ProducesResponseType<MatchDto>(201, Description = "Kampen er oprettet")]
+        [ProducesResponseType<string>(400, Description = "Et brugernavn mangler, eller man spiller mod sig selv")]
+        [ProducesResponseType<string>(404, Description = "En af spillerne findes ikke")]
         [HttpPost]
-        public ActionResult<MatchDto> Create([FromBody] CreateMatchDto dto)
+        public async Task<ActionResult<MatchDto>> Create([FromBody] CreateMatchDto dto)
         {
-            var inviter = _players.GetByUsername(dto.InviterUsername.Trim());
+            var inviter = await _players.GetByUsernameAsync(dto.InviterUsername.Trim());
             if (inviter == null)
                 return NotFound($"Spilleren \"{dto.InviterUsername.Trim()}\" findes ikke");
 
-            var opponent = _players.GetByUsername(dto.OpponentUsername.Trim());
+            var opponent = await _players.GetByUsernameAsync(dto.OpponentUsername.Trim());
             if (opponent == null)
                 return NotFound($"Spilleren \"{dto.OpponentUsername.Trim()}\" findes ikke");
 
             if (inviter.Id == opponent.Id)
                 return BadRequest("Du kan ikke spille mod dig selv");
 
-            var match = _matches.Add(new Match
-            {
-                Player1Username = inviter.Username,
-                Player2Username = opponent.Username
-            });
+            var match = new Match { Player1 = inviter, Player2 = opponent };
+            await _matches.AddAsync(match);
 
-            return CreatedAtAction(nameof(GetById), new { id = match.Id }, ToDto(match));
+            return CreatedAtAction(nameof(GetById), new { id = match.Id }, MatchDto.FromMatch(match));
         }
 
-        // GET api/matches/5
+        [EndpointSummary("Hent en kamp")]
+        [EndpointDescription("Status er Waiting, Countdown, Playing, Finished eller Cancelled. En slettet spiller vises som Slettet spiller.")]
+        [ProducesResponseType<MatchDto>(200, Description = "Kampen")]
+        [ProducesResponseType(404, Description = "Kampen findes ikke")]
         [HttpGet("{id:int}")]
-        public ActionResult<MatchDto> GetById(int id)
+        public async Task<ActionResult<MatchDto>> GetById(int id)
         {
-            var match = _matches.GetById(id);
+            var match = await _matches.GetByIdAsync(id);
             if (match == null) return NotFound();
 
-            return Ok(ToDto(match));
+            return Ok(MatchDto.FromMatch(match));
         }
 
-        // GET api/matches/active
+        [EndpointSummary("Hent den aktive kamp")]
+        [EndpointDescription("Bruges af Pi 1 til at finde den kamp, der skal rapporteres til.")]
+        [ProducesResponseType<MatchDto>(200, Description = "Den aktive kamp")]
+        [ProducesResponseType(404, Description = "Der er ingen aktiv kamp")]
         [HttpGet("active")]
-        public ActionResult<MatchDto> GetActive()
+        public async Task<ActionResult<MatchDto>> GetActive()
         {
-            var match = _matches.GetActive();
+            var match = await _matches.GetActiveAsync();
             if (match == null) return NotFound();
 
-            return Ok(ToDto(match));
+            return Ok(MatchDto.FromMatch(match));
         }
 
-        // POST api/matches/active/state
-        // Kaldes af Pi 1
+        [EndpointSummary("Rapportér kampens tilstand")]
+        [EndpointDescription("Kaldes af Pi 1. Phase er COUNTDOWN, PLAYING eller RESULT, og kampen starter ved første COUNTDOWN. Winner er 1, 2 eller null. Ved RESULT med en vinder opdateres begge spilleres statistik én gang.")]
+        [ProducesResponseType<MatchDto>(200, Description = "Kampen efter opdateringen")]
+        [ProducesResponseType<string>(404, Description = "Der er ingen aktiv kamp")]
         [HttpPost("active/state")]
-        public ActionResult<MatchDto> ReportState([FromBody] GameStateDto dto)
+        public async Task<ActionResult<MatchDto>> ReportState([FromBody] GameStateDto dto)
         {
-            var match = _matches.UpdateActive(
-                m => m.ApplyGameState(dto.Round, dto.Phase, dto.Hp1, dto.Hp2, dto.Winner, dto.MaxHp),
-                out var changed);
+            var match = await _matches.UpdateActiveAsync(
+                m => m.ApplyGameState(dto.Round, dto.Phase, dto.Hp1, dto.Hp2, dto.Winner, dto.MaxHp));
 
             if (match == null) return NotFound("Der er ingen aktiv kamp");
 
-            if (changed && match.Status == MatchStatus.Finished)
-                RecordStats(match);
-
-            return Ok(ToDto(match));
+            return Ok(MatchDto.FromMatch(match));
         }
-
-        private void RecordStats(Match match)
-        {
-            if (match.WinnerSlot is not (1 or 2)) return;
-
-            _players.RecordMatchResult(match.Player1Username, match.WinnerSlot == 1, match.Player1Hits);
-            _players.RecordMatchResult(match.Player2Username, match.WinnerSlot == 2, match.Player2Hits);
-        }
-
-        private MatchDto ToDto(Match match) =>
-            MatchDto.FromMatch(match, username => _players.GetByUsername(username)?.TruckName ?? "");
     }
 }

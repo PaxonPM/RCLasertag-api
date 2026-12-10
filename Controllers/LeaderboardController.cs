@@ -15,12 +15,18 @@ namespace RCLasertag_api.Controllers
             _repo = repo;
         }
 
+        [EndpointSummary("Hent ranglisten")]
+        [EndpointDescription("Flest sejre først. Ved lighed kommer den med færrest nederlag først.")]
+        [ProducesResponseType<IEnumerable<PlayerProfileDto>>(200, Description = "Alle spillere i rækkefølge")]
         [HttpGet]
-        public ActionResult<IEnumerable<PlayerProfileDto>> GetLeaderboard()
+        public async Task<ActionResult<IEnumerable<PlayerProfileDto>>> GetLeaderboard()
         {
-            return Ok(_repo.GetAll()
+            var players = await _repo.GetAllAsync();
+
+            return Ok(players
                 .OrderByDescending(player => player.Wins)
                 .ThenBy(player => player.Losses)
+                .ThenBy(player => player.Username)
                 .Select(PlayerProfileDto.FromPlayer));
         }
     }

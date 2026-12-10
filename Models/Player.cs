@@ -40,5 +40,12 @@ namespace RCLasertag_api.Models
 
         // midlertidig pointformel
         public int Score => Wins * 100 + HitsLanded * 2;
+
+        public void RecordMatch(bool won, int hitsLanded)
+        {
+            if (won) Wins++;
+            else Losses++;
+            HitsLanded += hitsLanded;
+        }
     }
 }

@@ -1,137 +1,79 @@
-using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using RCLasertag_api.Data;
 using RCLasertag_api.Models;
 
 namespace RCLasertag_api.Repositories
 {
-    // TODO: database i stedet for mock data
     public class PlayersRepository : IPlayersRepository
     {
-        public const string SeedPassword = "torque123";
+        private readonly AppDbContext _db;
 
-        private static readonly PasswordHasher<Player> Hasher = new();
-        private static readonly string SeedPasswordHash = Hasher.HashPassword(new Player(), SeedPassword);
-
-        private readonly List<Player> _players =
-        [
-            // RubberDuck er administrator i mock-dataen
-            Seed(1,  "RubberDuck",  "Inferno X",   142, 18, 3891, isAdmin: true),
-            Seed(2,  "TorqueMaster","Iron Hammer", 126, 22, 3407),
-            Seed(3,  "NitroPanda",  "Sand Viper",  118, 27, 3204),
-            Seed(4,  "SteelHawk",   "Iron Hammer", 110, 30, 2997),
-            Seed(5,  "RampageRex",  "Dust Devil",  107, 34, 2941),
-            Seed(6,  "GravelGhost", "Sand Viper",  101, 36, 2763),
-            Seed(7,  "BoltDriver",  "Inferno X",    98, 40, 2701),
-            Seed(8,  "DustViper",   "Dust Devil",   96, 42, 2655),
-            Seed(9,  "MaxTraction", "Iron Hammer",  93, 45, 2612),
-            Seed(10, "CanyonFox",   "Sand Viper",   90, 46, 2587),
-            Seed(11, "frederik",    "Inferno X",    14,  6,  212),
-            Seed(12, "dustqueen",   "Dust Devil",    8,  9,  131)
-        ];
-
-        private static Player Seed(int id, string username, string truck, int wins, int losses, int hits, bool isAdmin = false) => new()
+        public PlayersRepository(AppDbContext db)
         {
-            Id = id,
-            Username = username,
-            Email = $"{username.ToLower()}@torquewars.dk",
-            PasswordHash = SeedPasswordHash,
-            TruckName = truck,
-            Avatar = Player.AvailableAvatars[id % Player.AvailableAvatars.Length],
-            CreatedAt = new DateTime(2026, 9, 1).AddDays(id * 5),
-            Wins = wins,
-            Losses = losses,
-            HitsLanded = hits,
-            IsAdmin = isAdmin
-        };
-
-        private readonly object _lock = new();
-
-        public IEnumerable<Player> GetAll()
-        {
-            lock (_lock) return _players.ToList();
+            _db = db;
         }
 
-        public Player? GetByUsername(string username)
+        // Ældste først
+        public Task<List<Player>> GetAllAsync() =>
+            _db.Players.AsNoTracking().OrderBy(p => p.Id).ToListAsync();
+
+        public Task<Player?> GetByUsernameAsync(string username) =>
+            _db.Players.FirstOrDefaultAsync(p => p.Username == username);
+
+        public Task<SavePlayerResult> AddAsync(Player player)
         {
-            lock (_lock)
-                return _players.FirstOrDefault(p =>
-                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+            player.CreatedAt = DateTime.UtcNow;
+            _db.Players.Add(player);
+            return SaveIfUniqueAsync(player);
         }
 
-        public bool UsernameExists(string username) => GetByUsername(username) != null;
-
-        public bool EmailExists(string email)
+        public Task<SavePlayerResult> RenameAsync(Player player, string newUsername)
         {
-            lock (_lock)
-                return _players.Any(p => p.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+            player.Username = newUsername;
+            return SaveIfUniqueAsync(player);
         }
 
-        public Player Add(Player player, string password)
+        public async Task UpdateAsync(Player player)
         {
-            player.PasswordHash = Hasher.HashPassword(player, password);
+            _db.Players.Update(player);
+            await _db.SaveChangesAsync();
+        }
 
-            lock (_lock)
+        public async Task RemoveAsync(Player player)
+        {
+            // Spillerens kampe skal være hentet, før EF kan tømme deres spillerfelt
+            await _db.Matches.Where(m => m.Player1Id == player.Id || m.Player2Id == player.Id).LoadAsync();
+
+            _db.Players.Remove(player);
+            await _db.SaveChangesAsync(); // databasen sletter selv spillerens logins
+        }
+
+        private async Task<SavePlayerResult> SaveIfUniqueAsync(Player player)
+        {
+            var conflict = await FindConflictAsync(player);
+            if (conflict != SavePlayerResult.Saved) return conflict;
+
+            try
             {
-                player.Id = _players.Count == 0 ? 1 : _players.Max(p => p.Id) + 1;
-                player.CreatedAt = DateTime.Now;
-                _players.Add(player);
-                return player;
+                await _db.SaveChangesAsync();
+                return SavePlayerResult.Saved;
+            }
+            catch (DbUpdateException)
+            {
+                // En anden nåede at tage navnet eller emailen efter tjekket. Databasens unikke index afviste os.
+                conflict = await FindConflictAsync(player);
+                if (conflict == SavePlayerResult.Saved) throw;
+                return conflict;
             }
         }
 
-        public bool SetAvatar(string username, string avatar)
+        private async Task<SavePlayerResult> FindConflictAsync(Player player)
         {
-            lock (_lock)
-            {
-                var player = _players.FirstOrDefault(p =>
-                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-                if (player == null) return false;
-
-                player.Avatar = avatar;
-                return true;
-            }
-        }
-
-        public bool Remove(string username)
-        {
-            lock (_lock)
-                return _players.RemoveAll(p =>
-                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase)) > 0;
-        }
-
-        public bool RecordMatchResult(string username, bool won, int hitsLanded)
-        {
-            lock (_lock)
-            {
-                var player = _players.FirstOrDefault(p =>
-                    p.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-                if (player == null) return false;
-
-                if (won) player.Wins++;
-                else player.Losses++;
-                player.HitsLanded += Math.Max(0, hitsLanded);
-                return true;
-            }
-        }
-
-        public Player? Update(Player player)
-        {
-            lock (_lock)
-            {
-                var index = _players.FindIndex(p => p.Id == player.Id);
-                if (index == -1) return null;
-
-                _players[index] = player;
-                return player;
-            }
-        }
-
-        public bool VerifyPassword(string username, string password)
-        {
-            var player = GetByUsername(username);
-            if (player == null || string.IsNullOrEmpty(player.PasswordHash)) return false;
-
-            var result = Hasher.VerifyHashedPassword(player, player.PasswordHash, password);
-            return result != PasswordVerificationResult.Failed;
+            if (await _db.Players.AnyAsync(p => p.Id != player.Id && p.Username == player.Username))
+                return SavePlayerResult.UsernameTaken;
+            if (await _db.Players.AnyAsync(p => p.Id != player.Id && p.Email == player.Email))
+                return SavePlayerResult.EmailTaken;
+            return SavePlayerResult.Saved;
         }
     }
 }

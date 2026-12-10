@@ -37,6 +37,21 @@ namespace test
         }
 
         [Fact]
+        public void Login_RegularPlayer_IsNotAdmin()
+        {
+            Assert.False(LoginAsFrederik().IsAdmin);
+        }
+
+        [Fact]
+        public void Login_Administrator_ReturnsIsAdmin()
+        {
+            var result = _controller.Login(Credentials("RubberDuck", PlayersRepository.SeedPassword));
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.True(((LoginResponseDto)ok.Value!).IsAdmin);
+        }
+
+        [Fact]
         public void Login_UsernameInOtherCase_ReturnsStoredUsername()
         {
             var result = _controller.Login(Credentials("FREDERIK", PlayersRepository.SeedPassword));

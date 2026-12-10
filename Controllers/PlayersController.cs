@@ -73,6 +73,37 @@ namespace RCLasertag_api.Controllers
                 PlayerProfileDto.FromPlayer(player));
         }
 
+        // DELETE api/players/spammer  (header: Authorization: Bearer <administratorens token>)
+        // Kun administratorer kan fjerne brugere. Spilleren forsvinder fra leaderboardet,
+        // kan ikke logge ind mere, og alle spillerens logins bliver ugyldige.
+        [HttpDelete("{username}")]
+        public IActionResult Remove(string username, [FromHeader(Name = "Authorization")] string? authorization)
+        {
+            var token = BearerToken.Parse(authorization);
+            var loggedInAs = token == null ? null : _sessions.GetUsername(token);
+
+            if (loggedInAs == null)
+                return Unauthorized("Du skal være logget ind");
+
+            // Tjekkes før om spilleren findes, så almindelige spillere ikke kan bruge
+            // endpointet til at finde ud af hvilke brugere der findes
+            var caller = _repo.GetByUsername(loggedInAs);
+            if (caller == null || !caller.IsAdmin)
+                return StatusCode(StatusCodes.Status403Forbidden, "Kun administratorer kan fjerne brugere");
+
+            var target = _repo.GetByUsername(username);
+            if (target == null) return NotFound();
+
+            // Så man ikke ved et uheld fjerner sig selv og ender uden en administrator
+            if (target.IsAdmin)
+                return BadRequest("En administrator kan ikke fjernes");
+
+            _repo.Remove(target.Username);
+            _sessions.RemoveUser(target.Username);
+
+            return NoContent();
+        }
+
         // PUT api/players/frederik/username
         // Body: { "newUsername": "Frederik2", "currentPassword": "..." }
         [HttpPut("{username}/username")]

@@ -102,6 +102,12 @@ Authorization: Bearer <token>
 GET {{RCLasertag_api_HostAddress}}/api/leaderboard
 Accept: application/json
 
+# Kun administratorer (RubberDuck, password torque123). Nulstiller alles point.
+DELETE {{RCLasertag_api_HostAddress}}/api/leaderboard
+Authorization: Bearer <admin-token>
+
+###
+
 ###
 
 # Kun administratorer (RubberDuck, password torque123) kan fjerne brugere.

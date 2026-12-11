@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RCLasertag_api.DTOs;
 using RCLasertag_api.Repositories;
+using Microsoft.AspNetCore.Authorization;
 
 namespace RCLasertag_api.Controllers
 {
@@ -28,6 +29,24 @@ namespace RCLasertag_api.Controllers
                 .ThenBy(player => player.Losses)
                 .ThenBy(player => player.Username)
                 .Select(PlayerProfileDto.FromPlayer));
+        }
+
+        [EndpointSummary("Nulstil ranglisten")]
+        [EndpointDescription("Kun for administratorer. Alle spilleres sejre, nederlag og træffere sættes til 0. Spillere, logins og kampe bevares.")]
+        [ProducesResponseType(204, Description = "Ranglisten er nulstillet")]
+        [ProducesResponseType<string>(401, Description = "Ikke logget ind")]
+        [ProducesResponseType<string>(403, Description = "Ikke administrator")]
+        [Authorize]
+        [HttpDelete]
+        public async Task<IActionResult> Reset()
+        {
+            var caller = await _repo.GetByUsernameAsync(User.Identity?.Name ?? "");
+            if (caller == null || !caller.IsAdmin)
+                return StatusCode(StatusCodes.Status403Forbidden, "Kun administratorer kan nulstille ranglisten");
+
+            await _repo.ResetStatsAsync();
+
+            return NoContent();
         }
     }
 }

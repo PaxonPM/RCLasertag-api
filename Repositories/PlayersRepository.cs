@@ -47,6 +47,11 @@ namespace RCLasertag_api.Repositories
             _db.Players.Remove(player);
             await _db.SaveChangesAsync(); // databasen sletter selv spillerens logins
         }
+        public Task ResetStatsAsync() =>
+    _db.Players.ExecuteUpdateAsync(set => set
+        .SetProperty(p => p.Wins, 0)
+        .SetProperty(p => p.Losses, 0)
+        .SetProperty(p => p.HitsLanded, 0));
 
         private async Task<SavePlayerResult> SaveIfUniqueAsync(Player player)
         {
